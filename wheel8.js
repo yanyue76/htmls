@@ -114,8 +114,14 @@
     S.canOccupy = canOccupy;
     S.sim.world = { ground: makeGround(S), resolve: makeResolver(S), speedLimit: Math.max(8, (E.maxSpeed || 20) * 1.25) };
 
-    /* 模型自己持有朝向；只在重建时对齐，绝不每帧覆盖（否则转不了向） */
-    var cmd = { throttle: brake ? Math.max(throttle, -0.35) : throttle, steer: steer };
+    /* 模型自己持有朝向：只在重建时对齐，绝不每帧覆盖（否则转不了向） */
+    /* 游戏侧约定：p=油门 0..1，w=刹车踏板布尔；停住再踩刹车=倒车（分配在模型内部） */
+    var cmd = {
+      throttle: throttle > 0.02 ? throttle : (brake ? -1 : 0),
+      steer: steer,
+      brake: throttle > 0.02 && !!brake,
+      handbrake: !!car.w8Handbrake
+    };
     var ev = V.step(S.sim, cmd, dt, S.sim.world, S.cfg.subSteps);
 
     var b = S.sim.body;
@@ -138,12 +144,24 @@
     f.state.roll = clampV(-b.roll, -0.28, 0.28);
 
     /* 四轮独立滚转 + 里程：给 h2 的 per-wheel 通道（见 §anchor-3） */
-    var w = S.sim.wheels, roll = 0;
-    for (var i = 0; i < 4; i++) roll -= w[i].spin;
+    var w = S.sim.wheels, roll = 0, tv = 0, i;
+    for (i = 0; i < 4; i++) { roll -= w[i].spin; tv += w[i].travel; }
     car.wheelRoll = roll / 4;
     car.wheelRolls = [-w[0].spin, -w[1].spin, -w[2].spin, -w[3].spin];
-    car.wheelLift = [w[0].contact ? 0 : clampV(w[0].pos[1] - S.restY, 0, 0.5), w[1].contact ? 0 : 0, w[2].contact ? 0 : 0, w[3].contact ? 0 : 0];
+    /* 四轮各自的悬架行程（去掉均值，均值已经进 position.y）-> h2 里逐个轮件抬高 */
+    tv *= 0.25;
+    car.wheelLifts = [clampV(w[0].travel - tv, -0.11, 0.11), clampV(w[1].travel - tv, -0.11, 0.11),
+                     clampV(w[2].travel - tv, -0.11, 0.11), clampV(w[3].travel - tv, -0.11, 0.11)];
     car.wheelSlip = [w[0].slide, w[1].slide, w[2].slide, w[3].slide];
+    car.wheelLoad = [w[0].load, w[1].load, w[2].load, w[3].load];
+    car.wheelCirc = [w[0].circ, w[1].circ, w[2].circ, w[3].circ];
+    car.beta = (function () {
+      var lon = w[0].vel[2] * 0; /* 占位，避免未用告警 */
+      var bv = S.sim.body.vel, yaw = S.sim.body.yaw;
+      var L = bv[0] * Math.sin(yaw) + bv[2] * Math.cos(yaw);
+      var T = bv[0] * Math.cos(yaw) - bv[2] * Math.sin(yaw);
+      return Math.abs(L) > 0.5 ? Math.atan2(T, L) : 0;
+    })();
     S.last = [px, car.position.y, pz];
     return ev;
   }
