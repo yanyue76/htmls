@@ -1,6 +1,60 @@
 <!doctype html>
 <html lang="zh-CN">
-<head><script>(function(){try{
+<head>
+<script>
+/* HUD 叠层与节流助手：必须在 main.js 之前定义 */
+(function(){try{
+  var W=window,el={},mmN=0;
+  W.__hudFade=function(id,v){
+    var e=el[id]||(el[id]=document.getElementById(id));if(!e)return;
+    var s=v<=0.004?"0":v>=0.996?"1":v.toFixed(2);
+    if(e.__fade!==s){e.__fade=s;e.style.opacity=s;}
+  };
+  W.__mmDraw=function(){if(W.__DEVICE_PROFILE__!=="low")return true;mmN=(mmN+1)%2;return mmN===0;};
+}catch(e){}})();
+/* 低配探测（必须早于 main.js 执行）：软件渲染器、GPU 黑名单、纹理上限、内存/核心、UA
+   结果写入 __DEVICE_PROFILE__ 与 __DEVICE_INFO__；桌面强机跳过 WebGL 探针以免白白创建上下文 */
+(function(){try{
+  var D=document.documentElement,W=window;
+  var UA=navigator.userAgent||"";
+  var touch=!!(W.matchMedia?matchMedia("(pointer:coarse)").matches:navigator.maxTouchPoints>0);
+  var mem=Number(navigator.deviceMemory)||0,cores=Number(navigator.hardwareConcurrency)||0;
+  var gpu="",maxTex=0,soft=false,weak=false;
+  var ios=/iPad|iPhone|iPod/.test(UA)||(/Macintosh/.test(UA)&&touch);
+  var cheap=!!(touch||mem&&mem<=4||cores&&cores<=8);
+  if(cheap){
+    try{
+      var c=document.createElement("canvas");
+      var gl=c.getContext("webgl2")||c.getContext("webgl");
+      if(gl){
+        var ex=gl.getExtension("WEBGL_debug_renderer_info");
+        gpu=String((ex&&gl.getParameter(ex.UNMASKED_RENDERER_WEBGL))||gl.getParameter(gl.RENDERER)||"");
+        maxTex=Number(gl.getParameter(gl.MAX_TEXTURE_SIZE))||0;
+        c.width=c.height=0;
+        var lose=gl.getExtension("WEBGL_lose_context");if(lose)lose.loseContext();
+      }
+    }catch(e){}
+    soft=/swiftshader|llvmpipe|softwarerenderer|basic render/i.test(gpu);
+    weak=/mali-?t[0-9]|mali-?g3[0-9]|mali-?g5[0-9]|mali-?g6[0-8]|mali-?g71(?![0-9])/i.test(gpu)
+      ||/adreno \(tm\) (?:3|4|5)[0-9]{2}|adreno \(tm\) 6[012]0/i.test(gpu)
+      ||/power vr|powervr|geforce gt|geforce mx|radeon (?:hd|r[456])/i.test(gpu)
+      ||/intel\(r\) (?:hd|uhd) graphics (?:[45][0-9]{2}|6[0-9]{2})/i.test(gpu)
+      ||maxTex>0&&maxTex<4096;
+  }
+  var oldIOS=ios&&/OS (?:[89]|1[0-3])[_. ]/.test(UA);
+  var android=/Android|HarmonyOS|MiuiBrowser/i.test(UA);
+    var isLow=!!(soft||weak||(android&&mem>0&&mem<=3)||(ios&&oldIOS)||(touch&&cores>0&&cores<=4));
+  var saved=null;try{saved=localStorage.getItem("roadster-lowend-v1");}catch(e){}
+  var src="auto";
+  if(saved==="on"){isLow=true;src="on";}else if(saved==="off"){isLow=false;src="off";}
+  W.__DEVICE_SOURCE__=src;
+  W.__DEVICE_PROFILE__=isLow?"low":"normal";
+  W.__DEVICE_INFO__={gpu:gpu,maxTex:maxTex,mem:mem,cores:cores,touch:touch,soft:soft,weak:weak};
+  D.dataset.deviceProfile=W.__DEVICE_PROFILE__;
+  if(isLow)D.dataset.lowEnd="true";
+}catch(e){}})();
+</script>
+<script>(function(){try{
 var W=window;if(W.__TOY_PERF__){return;}
 var P=W.performance;if(!P||!P.getEntriesByType){return;}
 var M={fw:[],sent:false};W.__TOY_PERF__=M;
@@ -221,7 +275,18 @@ else{W.addEventListener("load",arm,false);}
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#1c3b4b">
   <meta name="description" content="第三人称城市游戏，支持触屏移动、飞行、激光和冲刺。">
-  <title>特斯拉游玩沙盒</title><link rel="stylesheet" href="./style.css"><style id="no-follow-gate">/* 已移除关注解锁门槛，隐藏相关入口 */#roadster-fuel-open,#vehicle-follow-status,.vehicle-follow-actions,section[aria-labelledby="follower-fuel-title"]{display:none!important}#fuel-tuning label{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:13px}#fuel-tuning .fuel-infinite{justify-content:flex-start;margin-top:14px}#fuel-tuning input[type=range]{width:100%;margin:12px 0 0;accent-color:#a8f0df}#fuel-tuning input[type=range]:disabled{opacity:.4}#fuel-tuning output{font-variant-numeric:tabular-nums}#chunk-tuning label{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:13px}#chunk-tuning input[type=range]{width:100%;margin:12px 0 0;accent-color:#a8f0df}#chunk-tuning output{font-variant-numeric:tabular-nums}#chunk-tuning-status{font-variant-numeric:tabular-nums}</style>
+  <title>特斯拉游玩沙盒</title><link rel="icon" href="./ui/speedometer.svg"><link rel="stylesheet" href="./style.css"><style id="lowend-perf">
+/* 低配优化：全屏 HUD 叠层提升为合成层，避免每帧重画整层；低配下关闭速度线 */
+#flash,#speed-lines,#impact{will-change:opacity}
+#flash,#speed-lines{transform:translateZ(0);backface-visibility:hidden}
+html[data-device-profile=low] #speed-lines,html[data-render-tier=low] #speed-lines{display:none!important}
+html[data-device-profile=low] #impact,html[data-render-tier=low] #impact{text-shadow:none}
+html[data-device-profile=low] #city-map-canvas,html[data-render-tier=low] #city-map-canvas{image-rendering:pixelated}
+#lowend-mode{width:auto;margin:0 8px 0 0;accent-color:#a8f0df}
+#lowend-mode-form label{display:flex;align-items:center;gap:0;font-size:13px}
+#lowend-status,#lowend-mode-form{font-variant-numeric:tabular-nums}
+</style>
+<style id="no-follow-gate">/* 已移除关注解锁门槛，隐藏相关入口 */#roadster-fuel-open,#vehicle-follow-status,.vehicle-follow-actions,section[aria-labelledby="follower-fuel-title"]{display:none!important}#fuel-tuning label{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:13px}#fuel-tuning .fuel-infinite{justify-content:flex-start;margin-top:14px}#fuel-tuning input[type=range]{width:100%;margin:12px 0 0;accent-color:#a8f0df}#fuel-tuning input[type=range]:disabled{opacity:.4}#fuel-tuning output{font-variant-numeric:tabular-nums}#chunk-tuning label{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:13px}#chunk-tuning input[type=range]{width:100%;margin:12px 0 0;accent-color:#a8f0df}#chunk-tuning output{font-variant-numeric:tabular-nums}#chunk-tuning-status{font-variant-numeric:tabular-nums}</style>
 </head>
 <body>
   <div id="boot-overlay">
@@ -356,7 +421,7 @@ else{W.addEventListener("load",arm,false);}
       <p>方向键：地面左右转向、上下油门与刹车；喷气开启并离地后，四向直接控制飞行方向。</p>
       <p>方向盘：地面拖动转盘转向，松手回中；空中转盘控制左右移动，旁边 ↑↓ 控制前后飞行。三种模式均可同时喷气和翻滚。</p>
     </section>
-    <section class="settings-section"><h2>驾驶手感</h2><label for="driving-mode">地面驾驶</label><select id="driving-mode"><option value="classic">原版驾驶</option><option value="city">城市驾驶试验</option></select><p id="driving-mode-status" role="status"></p></section>
+    <section class="settings-section"><h2>驾驶手感</h2><label for="driving-mode">地面驾驶</label><select id="driving-mode"><option value="classic">原版驾驶</option><option value="city">城市驾驶试验</option><option value="wheel8">八点轮模（四轮独立·试验）</option></select><p id="driving-mode-status" role="status"></p></section>
     <section class="settings-section"><h2>换车行</h2><p>点击右上角地图也能打开换车行。</p><button id="settings-garage-open" type="button">打开换车行</button></section>
     <section class="settings-section"><h2>画质</h2><label for="graphics-quality">画质档位</label><select id="graphics-quality"><option value="auto">自动推荐</option><option value="low">流畅</option><option value="balanced">均衡</option><option value="high">高清</option><option value="ultra">超清</option></select><p id="graphics-status" role="status"></p><p>高清与超清提高画面分辨率，耗电和发热也会增加。机型无法识别时按设备能力推荐；手动档位不会自动降档。</p></section>
     <section class="settings-section roadster-instructions" aria-labelledby="follower-fuel-title">
@@ -380,6 +445,12 @@ else{W.addEventListener("load",arm,false);}
       <input id="chunk-sim" aria-label="模拟距离" type="range" min="1" max="8" step="1" value="3">
       <p id="chunk-tuning-status" role="status">正在统计区块…</p>
       <p>每个区块 128 × 128 米，全城 16 × 12 共 192 个。超出渲染距离的街区建筑不再绘制，镜头最远距离随之调整；超出模拟距离的人机车辆暂停行驶。模拟距离不会超过渲染距离。</p>
+    </section>
+    <section class="settings-section" id="lowend-tuning" aria-labelledby="lowend-title">
+      <h2 id="lowend-title">低端设备</h2>
+      <label id="lowend-mode-form" for="lowend-mode"><input id="lowend-mode" type="checkbox"> 强制低配模式</label>
+      <p id="lowend-status" role="status">正在识别设备…</p>
+      <p>低配模式会关闭抗锯齿、把渲染与模拟距离收到 2 区块、剔除全部远景街边道具、小地图降频，并锁定「流畅」档不再自动升档。开关会记住。</p>
     </section>
 
     <section class="settings-section roadster-instructions roadster-audio-settings" aria-labelledby="roadster-audio-title">
@@ -440,16 +511,26 @@ else{W.addEventListener("load",arm,false);}
     if(s&&typeof s.infinite==='boolean') d.infinite=s.infinite;
   }catch(e){}
   window.__ROADSTER_TUNING__=d;
-  var k={render:4,sim:3};
+  var LP=window.__DEVICE_PROFILE__==='low';
+  var k=LP?{render:2,sim:2}:{render:4,sim:3};
   try{
     var t=JSON.parse(localStorage.getItem('roadster-chunk-tuning')||'null');
     if(t&&typeof t.render==='number') k.render=Math.max(1,Math.min(8,Math.round(t.render)));
     if(t&&typeof t.sim==='number') k.sim=Math.max(1,Math.min(8,Math.round(t.sim)));
   }catch(e){}
+  try{
+    var sv=JSON.parse(localStorage.getItem("roadster-chunk-tuning")||"null");
+    if(sv&&sv.prof&&sv.prof!==window.__DEVICE_PROFILE__){
+      k.render=LP?2:4;k.sim=LP?2:3;
+      localStorage.setItem("roadster-chunk-tuning",JSON.stringify({render:k.render,sim:k.sim,prof:window.__DEVICE_PROFILE__}));
+    }
+  }catch(e){}
   if(k.sim>k.render) k.sim=k.render;
   window.__CHUNK_TUNING__=k;
 })();
 </script>
+<script src="./veh8.js"></script>
+<script src="./wheel8.js"></script>
 <script>
 /* 启动加载屏：流式下载 main.js 并实时显示进度，下载完成后再执行游戏代码；任何环节失败都退回普通 <script> 加载，游戏照常启动 */
 (function(){
@@ -470,6 +551,10 @@ else{W.addEventListener("load",arm,false);}
     var s=document.createElement("script");
     s.src="./main.js";s.onload=hide;s.onerror=fatal;
     document.body.appendChild(s);
+  }
+  if(window.__DEVICE_PROFILE__==="low"){
+    text.textContent="低配模式：正在载入脚本";
+    plain();return;
   }
   (async function(){
     try{
@@ -549,7 +634,7 @@ else{W.addEventListener("load",arm,false);}
     rOut.textContent=r+' 区块 · '+(r*128)+' m';
     sOut.textContent=s+' 区块 · '+(s*128)+' m';
     if(window.__CHUNK_API__) window.__CHUNK_API__.set(r,s);
-    try{localStorage.setItem('roadster-chunk-tuning',JSON.stringify({render:r,sim:s}));}catch(e){}
+    try{localStorage.setItem('roadster-chunk-tuning',JSON.stringify({render:r,sim:s,prof:window.__DEVICE_PROFILE__}));}catch(e){}
   }
   rIn.addEventListener('input',function(){sync('render');});
   sIn.addEventListener('input',function(){sync('sim');});
@@ -571,6 +656,52 @@ else{W.addEventListener("load",arm,false);}
   function sync(on){b.classList.toggle("active",!!on);b.setAttribute("aria-pressed",on?"true":"false");if(label)label.textContent=on?"第一视角":"视角"}
   b.addEventListener("click",function(){var s=window.__setFPV__;if(s)s(!window.__FPV__);b.blur()});
   window.addEventListener("roadster-fpv-change",function(e){sync(e.detail.on)});
+})();
+</script>
+<script>
+/* 低端设备面板：显示判定依据，并提供「强制低配」开关（写 roadster-lowend-v1） */
+(function(){
+  var D=document.documentElement,T=window.__CHUNK_TUNING__||{};
+  var chk=document.getElementById('lowend-mode');
+  var st=document.getElementById('lowend-status');
+  if(!chk||!st)return;
+  var auto=window.__DEVICE_SOURCE__||'auto';
+  /* 最终判定已在 <head> 的探针里合并过 localStorage，这里只负责呈现与切换 */
+  chk.checked=window.__DEVICE_PROFILE__==='low';
+  var info=window.__DEVICE_INFO__||{},prev=null;
+  function label(){
+    var tiers=document.documentElement.dataset.renderTier||'-';
+    var src=auto==='on'?'手动开启':auto==='off'?'手动关闭':'自动判定';
+    var g=info.gpu?(' · GPU '+info.gpu.slice(0,26)):' · GPU 未知';
+    return '设备档位：'+(window.__DEVICE_PROFILE__==='low'?'低配':'标准')+'（'+src+'）'+
+      g+(info.maxTex?' · 纹理上限 '+info.maxTex:'')+
+      ' · 当前渲染档位 '+tiers;
+  }
+  function apply(low){
+    if(low){if(!prev)prev={r:T.render,s:T.sim};T.render=Math.min(T.render||2,2);T.sim=Math.min(T.sim||2,2);}
+    else if(prev){T.render=prev.r;T.sim=Math.min(prev.s,prev.r);prev=null;}
+    var rIn=document.getElementById('chunk-render'),sIn=document.getElementById('chunk-sim');
+    if(rIn)rIn.value=String(T.render);
+    if(sIn)sIn.value=String(T.sim);
+    if(window.__CHUNK_API__)window.__CHUNK_API__.set(T.render,T.sim);
+    var q=document.getElementById('graphics-quality');
+    if(q){var want=low?'low':'auto';if(q.value!==want){q.value=want;q.dispatchEvent(new Event('change'));}}
+    st.textContent=label();
+  }
+  chk.addEventListener('change',function(){
+    window.__DEVICE_PROFILE__=chk.checked?'low':'normal';
+    auto=chk.checked?'on':'off';
+    try{localStorage.setItem('roadster-lowend-v1',auto);}catch(e){}
+    D.dataset.deviceProfile=window.__DEVICE_PROFILE__;
+    apply(chk.checked);
+  });
+  function sync(){st.textContent=label();}
+  /* __CHUNK_API__ 与画质档位都在 main.js 启动末尾才就绪；
+     启动阶段不做任何覆写（区块默认值与画质档位已由 __DEVICE_PROFILE__ 驱动），只同步文案 */
+  var wait=setInterval(function(){
+    if(window.__CHUNK_API__){clearInterval(wait);sync();setInterval(sync,2000);}
+  },400);
+  window.addEventListener('roadster-quality-change',function(){setTimeout(sync,120);});
 })();
 </script>
 </body>
