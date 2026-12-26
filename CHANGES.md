@@ -100,6 +100,57 @@
 1. **手刹与甩尾强度**：`hbLatCut=0.16 / handbrakeA=3.2 / deflectK=38` 是按真实量级取的值，没玩过实车手感，可能太灵或太钝；改这三个数即可，不用动结构。
 2. **游戏侧 per-wheel 行程在平路上恒为 0**：适配层把地面当成平面（`makeGround` 返回常数），所以四轮上下差只在有起伏时才出现——实测过坡时去均值差达 0.207 m（被 `wheelLift` 夹到 ±0.11 内），城市平路上是 0，属正常。要看到过坎时单个轮子先起后落，得把游戏的道路/坡面高度函数接进 `makeGround`（目前只接了 `canOccupy` 做碰撞）。
 
+## 5c. 地形跟随 + 可调路感抖动（本次）
+
+1. **地面高度接的是游戏现成的射线 `U2(origin, dir, dist, ground?, surfaces?, expand?, filter)`**
+   - `main.js` 的 m() 锚点多传一个 helper：`{ray:U2, V3:o.position.constructor}`（用实例构造函数，不依赖压缩名 `T`）。
+   - 轮下高度 = 从轮子当前高度上方 1.6 m 向下打 7 m；结果相对**出生路面**归一化，所以城市车自己的 y 基准不会被顶飞。
+   - 每车一个 `Map` 缓存（约 1.5 m 网格），坡度用缓存里的邻格做中心差分，**不额外发射线**；射线抛异常 30 次即永久退回平面。
+   - 之前踩的坑：① 探针起点固定在出生高度，车爬坡 1.6 m 后就再也探不到地面 → 静默退回平面（现象是「坡度完全没生效」）；② 我写的相对高度自检 `clampV(rel, ±1.6)` 把爬升也夹死了（现象是车只能爬 1.2 m）；③ 缓存挂在模块上、年龄计数挂在车上，后建的车会读到前车留下的 0。
+2. **海拔拆成两段**：`car.climb`（四轮地面均值）+ `car.hop`（相对地面弹跳，限 0~1.6 m）→ `position.y = baseY + climb + hop`；爬升与回弹不再互相顶掉。
+3. **路感抖动做在位置域**：`roadNoise(0..1) × roadNoiseA(0.055 m)` 作为路面起伏直接加在接地面上。力域抖动会被接地钳制全部吃掉——实测加 4.2 m/s² 的垂直力，轮子位移是 0.0000 m。
+4. **设置面板新增「轮模路感」滑块**（0–100%，默认低配 15%/标准 25%），存 `roadster-w8-jitter`：
+   - `setJitter` 只改内存里各仿真的 cfg，不在滑块 input 里写盘（一秒几十次的同步 `setItem` 正是我在评审里点名的反模式）；落盘交给面板的 250 ms 去抖。
+   - 低配缩减只作用在「用户从没设过」的默认值上——原来的写法每次刷新都再乘 0.6，档位会从 25% 衰减到 15%→9%→…（实测复现过，已修）。
+
+验证（`test3.js` 22 项，含这批新增）：
+- 坡率 0.16 的斜坡跑 5 s：车抬升 3.96 m，解析值 4.02 m（误差 1.5%）；前后轮地面差 0.481 m；pitch 8.8°（= atan 0.16）；`wheelLifts` 峰值触到 0.11 m 上限。
+- 抖动 0% 时四轮高度差 = 0.0e+0（无噪声泄漏）；70% 时轮间偏差均 0.0131 m、峰值 0.0181 m，车身 0.0274 m，均在设定幅值内。
+- 浏览器端三次刷新：抖动值 0.15 → 拖到 60%（即刻生效、700 ms 后才落盘）→ 连续两次刷新都保持 0.6（衰减 bug 已消失）；射线恒抛异常的 helper 跑 200 帧：逃逸异常 0、数值全有限、零控制台报错。
+
+
+## 5d. 标签页封面换成 Roadster
+- 新文件由 `ui/vehicles/roadster2.png`（512×288 横构图、透明底）用 Pillow 生成：
+  `ui/favicon-32.png`（纯剪影、亮灰 #e8f2f6、250 B）、`ui/favicon.png`（细节版 64×64、2.6 KB）、`ui/apple-touch-icon.png`（180×180）。
+  原图直接当 favicon 会被塞进方形框里压扁，所以统一裁进圆角徽标并按尺寸换风格——16px 下细节版实测是模糊斑块，剪影版才认得出车形。
+- `index.html` 的 `<link rel="icon">` 从 `speedometer.svg` 换成上述两个 png，另加 `apple-touch-icon`。
+- 顺带：`ui/roadster-load.png` 与 `ui/vehicles/roadster2.png` 是同一文件的两个副本（md5 一致），启动页本来就是 Roadster，无需改动。
+
+## 5e. 重复贴图去重
+- `ui/roadster-load.png` 与 `ui/vehicles/roadster2.png` md5 相同（`7a855f4e…`，各 78 726 B）。删除前者，启动页 `<img>` 直接指向 `./ui/vehicles/roadster2.png`。
+- 效果：仓库资源少 78 726 B；冷访问少一次同字节请求（启动页 + 车库卡片共用同一 URL 缓存）。实测图片请求清单里 `roadster2.png` 出现 1 次、`roadster-load.png` 0 次，无 4xx、无控制台报错，启动图 `naturalWidth=512×288` 渲染正常。
+- 另一处更大的重复（**未改，待决定**）：`main.js` 里 `var Wi={taxi:{high,low},suv:{high,low},van:{high,low}}`，三张 `low` 的 1024×256 PNG 实测就是三张 `high` 的 2048×512 的等比缩放副本（BOX 缩放后通道均值差 0.02–0.03）。这 3 张占 bundle **319 438 B（4.38%）**、gzip 传输约 94 KB，且启动时多解码 3 张 PNG。可改成运行时由 `high` 降采样生成 `low`（保留低端机内存优势），或让 `low` 直接复用 `high`（省得多但低端显存翻倍，不推荐）。
+
+## 5f. 电机/喷气改为实时合成（可切回采样）
+- 新文件 `ui/sfx-synth.js`：纯 WebAudio，9 个节点。
+  - 电机：3 段振荡器（锯齿 1× / 方波 2.02× / 锯齿 4.07×）+ 带通电流噪声底 + 5.7 Hz LFO 微抖，经低通（截止≈基频×4.2）输出。
+  - 喷气：共享噪声 → 带通（中心 240→1824 Hz 随强度上升）+ 低频隆隆支路，`playbackRate` 跟 `jetRate`。
+  - 全部参数走 `setTargetAtTime`（时间常数 0.03~0.09 s），不产生咔哒/拉链噪声；静音 4 s 后自动 `suspend()` 上下文省电。
+- **驱动量**：直接复用游戏里已有的 `Vc(state, input)` 输出 `motorGain / motorRate / jetGain / jetRate`。
+  查证：`Vc` 中 `n = mode==="air" ? hypot(velocity.x,velocity.z) : |A.speed|`，再 `motorRate=.7+i^0.65*1.9+(boosting?.15)`；函数体里**没有 `wheelRoll`** —— 即音高跟电机/车速走，不受轮胎滚转（打滑、空转）影响，正是要求。油门额外给 16% 转速 flare。
+- `main.js` 只加 3 处守卫：
+  1. `function s(){…}` 开头 → 合成模式下直接返回（否则 `s()` 会先于我的守卫启动 `<Audio>`，把 wav 下载并播起来——实测就是这样泄漏了 295 KB，已修）；
+  2. `update()` 里 `let m=Vc(f,d);` 之后 → 走合成就 `return`，不再改 element.volume/playbackRate；
+  3. `function c(){…}` 静音里 → 同步 `__SFX__.silence()`；
+  另外把 `new Audio(url)` 改成 `new Audio()` + 首次播放时才赋 src（懒加载），所以选合成时两个 wav **一次都不下载**。
+- 设置 → 声音 → 新增「音源」下拉：`实时合成`（默认）/ `采样音频`，存 `roadster-sound-source`；状态行实时显示当前基频。原有的「行驶与喷气音效」开关与音量滑块对两种模式都生效（音量/静音判定在 `Hr()` 内部，先于我的分支）。
+
+实测：
+- 纯映射 11 项（`veh8-demo/sfx-map.test.js`）：基频单调 57→562 Hz、怠速 72 Hz（手机外放可闻）、给油 flare 195→242 Hz、喷气中心 240→1824 Hz、越界输入 0 异常。
+- 时域声学（`sfx-browser-probe.js`，AnalyserNode，`--autoplay-policy=no-user-gesture-required`）：怠速 −25.1 / 巡航 −19.9 / 高转 −16.4 dBFS，加喷气峰值 0.492（+36%）；音量 0 与空载均为 −180 dBFS 数字静音。
+- 游戏主循环自测（真实手势解锁后）：`__SFX__.state()` 显示 built、ctx running、playing=true、基频随加速从 71→128 Hz 变化；**synth 模式整场 0 个 wav 请求，切 sample 模式后两个 wav 正常加载播放**；两种模式都无控制台报错。
+- 节省：默认路径下每次访问少下载 295 464 B（gzip 收益接近 0，因为 WAV 几乎不可压缩）。
+
 ## 6. 真正的瓶颈仍是合批粒度
 
 

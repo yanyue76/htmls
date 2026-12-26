@@ -56,6 +56,7 @@ function create(cfg, init) {
     yawMode: 'forces',         /* 'forces'：航向由四轮轮胎力矩积分；'kinematic'：旧自行车式 */
     Izz: 2.2, yawDamp: 2.2,    /* 偏转动惯量（单位质量）与阻尼 */
     slopeK: 1.0,               /* 坡道重力分量系数 */
+    roadNoise: 0, roadNoiseA: 0.055, /* 路感抖动 0..1 与路面起伏幅值（米） */
 
     bounceRest: 0.32, popV: 0.3, minPopV: 0.4, maxPopV: 5.5,
     bodyHalf: { x: 0.95, z: 1.85, yTop: 1.35 },
@@ -111,6 +112,12 @@ function defaultWorld() {
     resolve() { return { hit: false }; },
   };
 }
+/* 确定性路面起伏：输入轮子里程与轮位，输出 [-1,1]；四轮相位不同 -> 均值会互相抵消 */
+function roadRough(st, C, w) {
+  const o = w.odometer * 2.4, p = w.lx * 4.1 + w.lz * 2.7;
+  return 0.62 * Math.sin(o + p) + 0.38 * Math.sin(o * 2.3 - p * 1.7);
+}
+
 /* ---------------- 单帧推进 ---------------- */
 /* cmd: { throttle: -1..1 (负=刹车), steer: -1..1, brake: bool }  world: {ground, resolve} */
 function step(st, cmd, dt, world, subSteps) {
@@ -220,9 +227,12 @@ function step(st, cmd, dt, world, subSteps) {
       w.tie = [clamp(C.tieK * (anchor[0] - w.pos[0]) - C.tieC * (w.vel[0] - b.vel[0]), -C.tieCap, C.tieCap),
                clamp(C.tieK * (anchor[2] - w.pos[2]) - C.tieC * (w.vel[2] - b.vel[2]), -C.tieCap, C.tieCap)];
       const slK = (w.contact ? 1 : 0.25) * C.slopeK;
+      w.rough = C.roadNoise ? roadRough(st, C, w) * C.roadNoiseA * C.roadNoise : 0;
       w.travel = -e;
       w.fT = [aF * fwd[0] + aR * rgt[0] - C.gravity * w.gx * slK,
               aF * fwd[2] + aR * rgt[2] - C.gravity * w.gz * slK];
+      /* 路感抖动：按各轮自身里程做确定性噪声，四轮相位不同，
+         取均值后车身比轮子平稳（这正好检验"四轮平均摊薄"是否真的在工作） */
       w.fY = -C.gravity + fSpr;
       w.anchor = anchor; w.rx = rx; w.rz = rz; w.wvL = wvL; w.vLk = vL;
       /* 绕 +y 的力矩 M_y = rz*Fx - rx*Fz（写反会得到反向且发散的横摆） */
@@ -253,7 +263,7 @@ function step(st, cmd, dt, world, subSteps) {
         w.vel[0] = b.vel[0] + b.omega * w.rz; w.vel[2] = b.vel[2] - b.omega * w.rx;
       }
       /* 接地约束：位置钳到轮心贴地、吃掉向下速度 —— 不陷地、不悬空、不抖动 */
-      const surf = w.groundY + C.wheelR;
+      const surf = w.groundY + C.wheelR + w.rough;   /* 路面起伏（位置域）：力域抖动会被接地约束直接吃掉 */
       if (w.pos[1] < surf) {
         w.pen = surf - w.pos[1]; w.pos[1] = surf;
         if (w.vel[1] < 0) w.vel[1] = 0;

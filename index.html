@@ -275,7 +275,7 @@ else{W.addEventListener("load",arm,false);}
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#1c3b4b">
   <meta name="description" content="第三人称城市游戏，支持触屏移动、飞行、激光和冲刺。">
-  <title>特斯拉游玩沙盒</title><link rel="icon" href="./ui/speedometer.svg"><link rel="stylesheet" href="./style.css"><style id="lowend-perf">
+  <title>特斯拉游玩沙盒</title><link rel="icon" type="image/png" sizes="32x32" href="./ui/favicon-32.png"><link rel="icon" type="image/png" sizes="64x64" href="./ui/favicon.png"><link rel="apple-touch-icon" href="./ui/apple-touch-icon.png"><link rel="stylesheet" href="./style.css"><style id="lowend-perf">
 /* 低配优化：全屏 HUD 叠层提升为合成层，避免每帧重画整层；低配下关闭速度线 */
 #flash,#speed-lines,#impact{will-change:opacity}
 #flash,#speed-lines{transform:translateZ(0);backface-visibility:hidden}
@@ -286,11 +286,11 @@ html[data-device-profile=low] #city-map-canvas,html[data-render-tier=low] #city-
 #lowend-mode-form label{display:flex;align-items:center;gap:0;font-size:13px}
 #lowend-status,#lowend-mode-form{font-variant-numeric:tabular-nums}
 </style>
-<style id="no-follow-gate">/* 已移除关注解锁门槛，隐藏相关入口 */#roadster-fuel-open,#vehicle-follow-status,.vehicle-follow-actions,section[aria-labelledby="follower-fuel-title"]{display:none!important}#fuel-tuning label{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:13px}#fuel-tuning .fuel-infinite{justify-content:flex-start;margin-top:14px}#fuel-tuning input[type=range]{width:100%;margin:12px 0 0;accent-color:#a8f0df}#fuel-tuning input[type=range]:disabled{opacity:.4}#fuel-tuning output{font-variant-numeric:tabular-nums}#chunk-tuning label{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:13px}#chunk-tuning input[type=range]{width:100%;margin:12px 0 0;accent-color:#a8f0df}#chunk-tuning output{font-variant-numeric:tabular-nums}#chunk-tuning-status{font-variant-numeric:tabular-nums}</style>
+<style id="no-follow-gate">/* 已移除关注解锁门槛，隐藏相关入口 */#roadster-fuel-open,#vehicle-follow-status,.vehicle-follow-actions,section[aria-labelledby="follower-fuel-title"]{display:none!important}#fuel-tuning label{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:13px}#fuel-tuning .fuel-infinite{justify-content:flex-start;margin-top:14px}#fuel-tuning input[type=range]{width:100%;margin:12px 0 0;accent-color:#a8f0df}#fuel-tuning input[type=range]:disabled{opacity:.4}#fuel-tuning output{font-variant-numeric:tabular-nums}#chunk-tuning label{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:13px}#chunk-tuning input[type=range]{width:100%;margin:12px 0 0;accent-color:#a8f0df}#chunk-tuning output{font-variant-numeric:tabular-nums}#chunk-tuning-status{font-variant-numeric:tabular-nums}#wheel8-tuning label{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:13px}#wheel8-tuning input[type=range]{width:100%;margin:12px 0 0;accent-color:#a8f0df}#wheel8-tuning output{font-variant-numeric:tabular-nums}#w8-tuning-status{font-variant-numeric:tabular-nums}</style>
 </head>
 <body>
   <div id="boot-overlay">
-    <img src="./ui/roadster-load.png" alt="">
+    <img src="./ui/vehicles/roadster2.png" alt="">
     <div class="boot-track" role="progressbar" aria-label="加载进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="boot-bar"></div></div>
     <div id="boot-text">0%</div>
   </div>
@@ -452,12 +452,20 @@ html[data-device-profile=low] #city-map-canvas,html[data-render-tier=low] #city-
       <p id="lowend-status" role="status">正在识别设备…</p>
       <p>低配模式会关闭抗锯齿、把渲染与模拟距离收到 2 区块、剔除全部远景街边道具、小地图降频，并锁定「流畅」档不再自动升档。开关会记住。</p>
     </section>
+    <section class="settings-section" id="wheel8-tuning" aria-labelledby="wheel8-title">
+      <h2 id="wheel8-title">轮模路感</h2>
+      <label for="w8-jitter">行驶抖动<output id="w8-jitter-value">25%</output></label>
+      <input id="w8-jitter" aria-label="行驶抖动强度" type="range" min="0" max="100" step="5" value="25">
+      <p id="w8-tuning-status" role="status">仅在「驾驶手感 = 八点轮模」时生效。</p>
+    </section>
 
     <section class="settings-section roadster-instructions roadster-audio-settings" aria-labelledby="roadster-audio-title">
       <h2 id="roadster-audio-title">声音</h2>
       <label class="sound-enable"><input id="roadster-sound-enabled" type="checkbox" checked> 行驶与喷气音效</label>
       <label class="sound-volume" for="roadster-sound-volume">音效音量 <output id="roadster-sound-value">65%</output></label>
       <input id="roadster-sound-volume" aria-label="音效音量" type="range" min="0" max="100" step="1" value="65">
+      <label class="sound-source" for="roadster-sound-source">音源<select id="roadster-sound-source"><option value="synth">实时合成（跟电机转速与喷气强度）</option><option value="sample">采样音频（wav 循环）</option></select></label>
+      <p id="roadster-sound-source-status" role="status">正在初始化音频…</p>
     </section>
     <section class="settings-section roadster-instructions" aria-labelledby="roadster-instructions-title">
       <h2 id="roadster-instructions-title">Roadster 操作</h2><p>右上角小地图左侧显示通缉星级，亮星为当前等级，暗星为空。通缉等级分为1星警戒、2星警告、3星出动。20秒内连续破坏3处不同建筑或车辆才会升到3星，引来蓝光监控人与红光音响人；同一栋楼多个墙洞只算一处，同一次连环碰撞不重复计数。第2处会提前警告，停止破坏10秒可清除警戒。达到3处后还有5秒预警，离开现场40米可取消。追捕沿地面进行，最长30秒，结束或取消后冷却90秒；拉开超过60米并保持10秒也可提前甩掉。追上时提示警告，当前不扣血、不送监狱。复位城市清除追捕；人机赛不触发。</p><p>地面车速超过约 36 km/h 时，转弯并按住“漂移”（键盘 C）。有效侧滑为左上能量条蓄能，满格后点“释放加速”（键盘 V），获得约 1.6 秒短时加速。与推进剂分开；空中与轨道不蓄漂移能量。</p><p id="roadster-seat-help">停车落地后按 H / 菜单 → 下车。下车后：键盘 W / S 前后、A / D 左右；手机拖动左侧摇杆，往哪拉就往哪走。拖动空白画面调整视角。落地后靠近完整的停放或慢行车辆，按 H / 菜单 → 上车即可驾驶；回到自己的白色 Roadster 5 米内也可上车。</p><p>点击“人机赛车”进入独立环形场地，你与四辆人机在五个发车位集合。点击“开始比赛”，三秒倒计时后发车，三圈决胜。设置可暂停比赛；R / 复位返回最近检查点；返回城市退出比赛。无需服务器。</p>
@@ -529,6 +537,7 @@ html[data-device-profile=low] #city-map-canvas,html[data-render-tier=low] #city-
   window.__CHUNK_TUNING__=k;
 })();
 </script>
+<script src="./ui/sfx-synth.js"></script>
 <script src="./veh8.js"></script>
 <script src="./wheel8.js"></script>
 <script>
@@ -702,6 +711,48 @@ html[data-device-profile=low] #city-map-canvas,html[data-render-tier=low] #city-
     if(window.__CHUNK_API__){clearInterval(wait);sync();setInterval(sync,2000);}
   },400);
   window.addEventListener('roadster-quality-change',function(){setTimeout(sync,120);});
+})();
+</script>
+<script>
+/* 轮模路感：立即生效，写档做 250ms 去抖 */
+(function(){
+  var r=document.getElementById('w8-jitter'),o=document.getElementById('w8-jitter-value'),st=document.getElementById('w8-tuning-status'),tm=null;
+  if(!r||!o)return;
+  function live(v){
+    o.textContent=Math.round(v*100)+'%';
+    if(window.__WHEEL8__&&window.__WHEEL8__.setJitter)window.__WHEEL8__.setJitter(v);
+    if(st)st.textContent=v===0?'抖动已关闭，悬架输出完全平滑。':(v<.35?'轻微路面颗粒感，适合日常。':(v<.7?'明显颠簸，能看出四轮各自起伏。':'很强，只用来观察物理，建议 30% 以内。'));
+    clearTimeout(tm);
+    tm=setTimeout(function(){try{localStorage.setItem('roadster-w8-jitter',String(Math.round(v*100)));}catch(e){}},250);
+  }
+  var init=.25;
+  if(window.__WHEEL8__&&window.__WHEEL8__.getJitter)init=window.__WHEEL8__.getJitter();
+  r.value=String(Math.round(init*100));
+  r.addEventListener('input',function(){live(Math.max(0,Math.min(100,Number(r.value)||0))/100);});
+  live(Math.max(0,Math.min(100,Number(r.value)||0))/100);
+  document.addEventListener('DOMContentLoaded',function(){});
+})();
+</script>
+<script>
+/* 音源切换：合成 <-> 采样，存 roadster-sound-source，默认实时合成 */
+(function(){
+  var sel=document.getElementById('roadster-sound-source'), st=document.getElementById('roadster-sound-source-status'), tm=null;
+  if(!sel||!window.__SFX__)return;
+  var saved=null;try{saved=localStorage.getItem('roadster-sound-source');}catch(e){}
+  sel.value=(saved==='sample'||saved==='synth')?saved:'synth';
+  function txt(){
+    var s=window.__SFX__.state();
+    if(sel.value==='synth')return '实时合成：基频 '+(s.f0?s.f0.toFixed(0)+' Hz':'待启动')+'，三段谐波+喷气噪声，选中时不下载 wav（省 295 KB）。';
+    return '采样模式：使用 audio/electric-drive.wav 与 jet-loop.wav，按 playbackRate 变调。';
+  }
+  function apply(report){
+    window.__SFX__.setSource(sel.value);
+    try{localStorage.setItem('roadster-sound-source',sel.value);}catch(e){}
+    if(report&&st)st.textContent=txt();
+  }
+  sel.addEventListener('change',function(){apply(true);});
+  apply(true);
+  setInterval(function(){if(st&&sel.value==='synth')st.textContent=txt();},1500);
 })();
 </script>
 </body>
