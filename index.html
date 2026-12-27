@@ -287,6 +287,24 @@ html[data-device-profile=low] #city-map-canvas,html[data-render-tier=low] #city-
 #lowend-status,#lowend-mode-form{font-variant-numeric:tabular-nums}
 </style>
 <style id="no-follow-gate">/* 已移除关注解锁门槛，隐藏相关入口 */#roadster-fuel-open,#vehicle-follow-status,.vehicle-follow-actions,section[aria-labelledby="follower-fuel-title"]{display:none!important}#fuel-tuning label{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:13px}#fuel-tuning .fuel-infinite{justify-content:flex-start;margin-top:14px}#fuel-tuning input[type=range]{width:100%;margin:12px 0 0;accent-color:#a8f0df}#fuel-tuning input[type=range]:disabled{opacity:.4}#fuel-tuning output{font-variant-numeric:tabular-nums}#chunk-tuning label{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:13px}#chunk-tuning input[type=range]{width:100%;margin:12px 0 0;accent-color:#a8f0df}#chunk-tuning output{font-variant-numeric:tabular-nums}#chunk-tuning-status{font-variant-numeric:tabular-nums}#wheel8-tuning label{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:13px}#wheel8-tuning input[type=range]{width:100%;margin:12px 0 0;accent-color:#a8f0df}#wheel8-tuning output{font-variant-numeric:tabular-nums}#w8-tuning-status{font-variant-numeric:tabular-nums}</style>
+<style id="feedback-style">
+#feedback-dialog{box-sizing:border-box;width:min(520px,94%);max-height:88%;overflow:auto;background:#17313f;color:#ecf6f4;border:1px solid #6d939a;border-radius:16px;padding:20px;z-index:120;font:15px/1.5 sans-serif}
+#feedback-dialog::backdrop{background:rgba(6,25,35,.72)}
+#feedback-dialog.dialog-fallback{display:none;position:absolute;left:50%;top:50%;right:auto;bottom:auto;margin:0;transform:translate(-50%,-50%);max-width:calc(100% - 24px);max-height:calc(var(--game-height,100vh) - 32px);touch-action:pan-y}
+#feedback-dialog.dialog-fallback[open]{display:block;box-shadow:0 0 0 150vmax rgba(6,25,35,.72)}
+#feedback-dialog label{display:block;font-size:13px;color:#d0dfe4;margin:14px 0 6px}
+#feedback-dialog input[type=text],#feedback-dialog textarea{width:100%;padding:10px 12px;font:inherit;font-size:14px;color:#17313f;background:#e4edec;border:0;border-radius:8px;user-select:text;-webkit-user-select:text;touch-action:auto;resize:vertical}
+#feedback-dialog textarea{min-height:120px;max-height:40vh}
+#feedback-dialog .feedback-meta{display:flex;align-items:center;justify-content:space-between;margin:6px 0 0;font-size:12px;color:#9eb8bf}
+#feedback-dialog .feedback-hp{position:absolute!important;left:-9999px!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important}
+#feedback-dialog #feedback-status{min-height:20px;margin:10px 0 4px;font-size:13px;color:#b8ffd1}
+#feedback-dialog #feedback-status[data-error=true]{color:#ffb3a7}
+#feedback-dialog .feedback-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:12px}
+#feedback-dialog .feedback-actions button{min-height:44px;padding:8px 18px;border-radius:8px;font:inherit;font-size:14px}
+#feedback-dialog #feedback-submit{background:#2a6b5b;border-color:#62b79e;color:#f3fffc}
+#feedback-dialog #feedback-submit:hover{background:#348071}
+#feedback-dialog #feedback-submit:disabled{opacity:.55}
+</style>
 </head>
 <body>
   <div id="boot-overlay">
@@ -506,7 +524,20 @@ html[data-device-profile=low] #city-map-canvas,html[data-render-tier=low] #city-
       </dl>
     </section>
     <section class="settings-section performance-section" aria-labelledby="performance-title"><h2 id="performance-title">运行状态</h2><div><span>帧率</span><output id="fps">— FPS</output></div><div><span>绘制调用</span><output id="calls">— CALLS</output></div></section>
+    <section class="settings-section" aria-labelledby="feedback-title"><h2 id="feedback-title">提建议</h2><p>想加什么功能、哪里手感不对，都可以直接告诉开发者，无需登录。</p><button id="feedback-open" type="button">写下建议</button></section>
     <section class="settings-section reset-section"><div><h2>重置</h2><p>清除当前破坏状态，回到初始位置。</p></div><button id="reset">重置</button></section>
+  </dialog>
+  <dialog id="feedback-dialog" aria-labelledby="feedback-dialog-title">
+    <div class="settings-heading"><h1 id="feedback-dialog-title">给游戏提建议</h1><button id="feedback-close" type="button" aria-label="关闭">×</button></div>
+    <form id="feedback-form" novalidate>
+      <label for="feedback-nickname">昵称（选填）</label>
+      <input id="feedback-nickname" name="nickname" type="text" maxlength="20" placeholder="怎么称呼你" autocomplete="off">
+      <label for="feedback-message">建议内容</label>
+      <textarea id="feedback-message" name="message" rows="5" maxlength="500" placeholder="想加什么功能？哪里不好玩？都可以写…" required></textarea>
+      <div class="feedback-meta"><span id="feedback-count">0 / 500</span><input id="feedback-honey" name="_honey" type="text" class="feedback-hp" tabindex="-1" autocomplete="off" aria-hidden="true"></div>
+      <p id="feedback-status" role="status" aria-live="polite"></p>
+      <div class="feedback-actions"><button id="feedback-cancel" type="button">取消</button><button id="feedback-submit" type="submit">发送建议</button></div>
+    </form>
   </dialog>
   <div id="error" hidden><strong>无法启动三维画面</strong><p>请启用浏览器硬件加速，或使用支持 WebGL 的浏览器打开。</p><p id="error-detail"></p><button id="error-retry">重新载入</button></div>
   </div>
@@ -755,5 +786,6 @@ html[data-device-profile=low] #city-map-canvas,html[data-render-tier=low] #city-
   setInterval(function(){if(st&&sel.value==='synth')st.textContent=txt();},1500);
 })();
 </script>
+<script src="./ui/feedback.js"></script>
 </body>
 </html>
