@@ -140,9 +140,12 @@
       signal: controller ? controller.signal : undefined
     }).then(function (res) {
       return res.json().catch(function () { return {}; }).then(function (data) {
-        if (!res.ok || (data && data.success !== undefined && data.success !== 'true' && data.success !== true)) {
-          throw new Error((data && data.message) || '发送失败');
-        }
+        if (!res.ok) throw new Error((data && data.message) || '发送失败');
+        /* FormSubmit 首次提交会返回 success:"false" 并附带激活邮件提示，视作提交成功 */
+        var msg = String((data && data.message) || '');
+        var activated = /activat/i.test(msg);
+        var ok = data && (data.success === 'true' || data.success === true || activated);
+        if (!ok) throw new Error(msg || '发送失败');
         return data;
       });
     }).then(function () {
