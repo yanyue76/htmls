@@ -1,9 +1,9 @@
 /* 玩家建议反馈：提交到 FormSubmit AJAX 端点，无需后端与登录。
-   激活后可用 FormSubmit 提供的随机字符串替换 ENDPOINT 中的邮箱，隐藏真实邮箱。 */
+   ENDPOINT 使用 FormSubmit 提供的随机字符串，避免在页面源码中暴露真实邮箱。 */
 (function () {
   'use strict';
   var CONFIG = {
-    endpoint: 'https://formsubmit.co/ajax/19842496874@163.com',
+    endpoint: 'https://formsubmit.co/ajax/97497818290638613b707c600c711ffe',
     subject: '特斯拉游玩沙盒 · 玩家建议',
     maxLength: 500,
     cooldownMs: 60000,
