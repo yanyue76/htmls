@@ -158,3 +158,35 @@
 `y4()` 只在 `isMeshLambertMaterial` 时跨颜色合批（key 用 `["lambert",map.uuid,side,…]`，颜色烘进顶点色）；
 其余材质按 `material.uuid` 分组 → 每种颜色一个 draw。街边道具用的是 `MeshStandardMaterial` 系（`c1(color)` 按颜色缓存），所以合不起来。
 **下一步收益最大的改动**：把 `y4()` 的分组合并条件放宽到「同 map / 同 side / 同透明态的 Standard 材质也按颜色烘顶点合并」，预计低配帧提交能从 ~500 降到 ~120。这属于改写打包产物里的合批函数，需要单独验证，没有放进本次补丁。
+
+## 5g. GTA 警车追击系统（通缉分级 + 视锥外生成）
+
+把 GTA 模式下原有的「监控人/音响人」地面追捕替换为警车追击，复用现有追击系统的**通缉状态机**（`fA()`，1 星警戒 / 2 星警告 / 3 星出动）与**导航**（`uA().route/clearLine/nearest`），不改动破坏检测（`report`）与状态机本身。
+
+新增 `ui/gta-pursuit.js`（纯函数可单测），`main.js` 只注入 4 个单行锚点：
+
+| 位置 | 锚点 | 改动 |
+|---|---|---|
+| `dA()` 内 `function w(x){...}` | `function w(x){let M=i(),B=[];for(let D of[40,48,56])` | 前置 `if(window.__GTA__)return!1` —— GTA 下不再生成人形追捕者 |
+| `C=dA({...})` 之后 | `return!v2.some(...)}}),B=IA({scene:i,...` | 构建 `window.__GTA_BRIDGE__`（V3 / nav / makePolice / h2 / wheelRadius / getPlayer / getCamera / dropCar / state）并 `__p.init()` |
+| 主循环 `C.update(N)` | `(C==null||C.update(N)),i5.update(N,{camera:o` | 逗号表达式追加 `window.__GTA_PURSUIT__&&window.__GTA_PURSUIT__.update(N)`（人机赛短路不触发） |
+| 城市复位 `C.reset()` | `K0=74321,w2.clear(),C==null||C.reset(),m0=0` | 追加 `window.__GTA_PURSUIT__&&...reset()` |
+
+行为映射（通缉等级 → 警车）：
+
+| 等级 | 地面警车 | 飞行警车 | 行为 |
+|---|---|---|---|
+| 1 星（idle） | 1 辆 | 0 | 守法：在玩家周边道路随机巡航（6.5 m/s），不追击 |
+| 2 星（warning） | 1 辆 | 玩家 y>3 时 1 辆 | 激进：沿 `nav.route` 尾随，到 9 m 内减速保持（17 m/s）；飞行警车升到玩家上方 |
+| 3 星（pending/chasing） | 2 辆 | 1 辆 | 狂暴：地面全速冲撞（26 m/s），`clearLine` 通畅时直线直取玩家；飞行警车按玩家水平速度预测提前量（19 m/s） |
+
+生成：在摄像机视锥外、玩家背后/侧后方（候选角从 180° 向两侧 25.8° 步进展开），`nav.nearest` 落点须距玩家 26–75 m、不与其他警车重叠。`makePolice` 复用 `b2(..., "police")`（与刷车池同参数 `o0=true`，跳过占用检测）。
+
+碰撞与清理：
+- 地面警车距玩家 <2.8 m 且速度 >5 → 撞上提示（`pursuit-status` 文案覆盖 1.6 s），警车刹车；
+- 飞行警车距玩家 <4 m 且玩家 y>2 → 「PULL UP」提示（当前只提示，不把玩家拉落）；
+- 玩家撞碎警车（走原 `k4` 破坏）→ 该警车 `prop.broken` 自动移出追击队列；追击结束/冷却/城市复位 → `dropCar` 把警车移到 (0,−2000,0) 并 `broken` 标记。
+
+验证（沙盒无 GPU，`node` mock 桥接 35 项全绿）：纯映射（等级→数量/速度/角度）＋完整 300 帧循环（2 地面+1 飞行生成、狂暴直冲逼近玩家<15 m、撞击提示、飞行升空 y=4、level2 玩家飞高才升空、冷却/reset 清空、dropCar 计数）；所有位置/速度数值有限无 NaN。
+
+未做（按需求清单留待后续）：地面/空中警车**撞破薄弱墙与围栏**、可破坏建筑标记、玩家被空中撞击后的真实跌落与「pull up」强制拉杆（当前为提示）。

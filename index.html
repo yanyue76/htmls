@@ -444,7 +444,7 @@ html[data-device-profile=low] #city-map-canvas,html[data-render-tier=low] #city-
     <section class="settings-section" id="gta-mode-section" aria-labelledby="gta-mode-title">
       <h2 id="gta-mode-title">游戏模式</h2>
       <label id="gta-mode-form" for="gta-mode"><input id="gta-mode" type="checkbox"> GTA 追击模式</label>
-      <p>开启后街道会出现黑白警车，可触发通缉追击玩法（追击 AI 将逐步加入）。切换模式会重新载入城市，当前破坏进度会丢失。</p>
+      <p>开启后街道会出现黑白警车，破坏建筑或车辆会积累通缉星级：1 星警车巡逻警戒、2 星警车沿街追击（你飞高时空中警车升空）、3 星警车全速冲撞。警车从视野外、你的背后或侧后方生成。切换模式会重新载入城市，当前破坏进度会丢失。</p>
     </section>
     <section class="settings-section"><h2>画质</h2><label for="graphics-quality">画质档位</label><select id="graphics-quality"><option value="auto">自动推荐</option><option value="low">流畅</option><option value="balanced">均衡</option><option value="high">高清</option><option value="ultra">超清</option></select><p id="graphics-status" role="status"></p><p>高清与超清提高画面分辨率，耗电和发热也会增加。机型无法识别时按设备能力推荐；手动档位不会自动降档。</p></section>
     <section class="settings-section roadster-instructions" aria-labelledby="follower-fuel-title">
@@ -576,6 +576,7 @@ html[data-device-profile=low] #city-map-canvas,html[data-render-tier=low] #city-
 <script src="./ui/sfx-synth.js"></script>
 <script src="./veh8.js"></script>
 <script src="./wheel8.js"></script>
+<script src="./ui/gta-pursuit.js"></script>
 <script>
 /* 启动加载屏：流式下载 main.js 并实时显示进度，下载完成后再执行游戏代码；任何环节失败都退回普通 <script> 加载，游戏照常启动 */
 (function(){
