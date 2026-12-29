@@ -441,6 +441,11 @@ html[data-device-profile=low] #city-map-canvas,html[data-render-tier=low] #city-
     </section>
     <section class="settings-section"><h2>驾驶手感</h2><label for="driving-mode">地面驾驶</label><select id="driving-mode"><option value="classic">原版驾驶</option><option value="city">城市驾驶试验</option><option value="wheel8">八点轮模（四轮独立·试验）</option></select><p id="driving-mode-status" role="status"></p></section>
     <section class="settings-section"><h2>换车行</h2><p>点击右上角地图也能打开换车行。</p><button id="settings-garage-open" type="button">打开换车行</button></section>
+    <section class="settings-section" id="gta-mode-section" aria-labelledby="gta-mode-title">
+      <h2 id="gta-mode-title">游戏模式</h2>
+      <label id="gta-mode-form" for="gta-mode"><input id="gta-mode" type="checkbox"> GTA 追击模式</label>
+      <p>开启后街道会出现黑白警车，可触发通缉追击玩法（追击 AI 将逐步加入）。切换模式会重新载入城市，当前破坏进度会丢失。</p>
+    </section>
     <section class="settings-section"><h2>画质</h2><label for="graphics-quality">画质档位</label><select id="graphics-quality"><option value="auto">自动推荐</option><option value="low">流畅</option><option value="balanced">均衡</option><option value="high">高清</option><option value="ultra">超清</option></select><p id="graphics-status" role="status"></p><p>高清与超清提高画面分辨率，耗电和发热也会增加。机型无法识别时按设备能力推荐；手动档位不会自动降档。</p></section>
     <section class="settings-section roadster-instructions" aria-labelledby="follower-fuel-title">
       <h2 id="follower-fuel-title">无限推进剂</h2>
