@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>警车 3D 模型 · 特斯拉游玩沙盒</title>
+<style>
+  :root { color-scheme: dark; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #16181f; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #app { position: fixed; inset: 0; }
+  canvas { display: block; }
+
+  /* 顶部信息 */
+  #hud {
+    position: fixed; top: 16px; left: 50%; transform: translateX(-50%);
+    text-align: center; pointer-events: none; user-select: none; z-index: 10;
+  }
+  #hud h1 {
+    font-size: 18px; font-weight: 700; color: #eef1f5; letter-spacing: .5px;
+    text-shadow: 0 1px 8px rgba(0,0,0,.6);
+  }
+  #hud p {
+    margin-top: 5px; font-size: 12px; color: #9aa3b2;
+    text-shadow: 0 1px 4px rgba(0,0,0,.6);
+  }
+
+  /* 底部操作提示 */
+  #hint {
+    position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
+    font-size: 12px; color: #8b93a1; letter-spacing: .5px;
+    background: rgba(22,24,31,.55); padding: 7px 16px; border-radius: 999px;
+    backdrop-filter: blur(6px); pointer-events: none; user-select: none; z-index: 10;
+    white-space: nowrap;
+  }
+
+  /* 图例 */
+  #legend {
+    position: fixed; right: 16px; top: 50%; transform: translateY(-50%);
+    display: flex; flex-direction: column; gap: 9px; z-index: 10;
+    background: rgba(22,24,31,.55); padding: 12px 14px; border-radius: 12px;
+    backdrop-filter: blur(6px); pointer-events: none; user-select: none;
+  }
+  #legend .row { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #c6cdd8; }
+  #legend .sw { width: 12px; height: 12px; border-radius: 3px; flex: none; }
+  .sw-red { background: #cc2233; box-shadow: 0 0 8px rgba(204,34,51,.9); }
+  .sw-blue { background: #2244cc; box-shadow: 0 0 8px rgba(34,68,204,.9); }
+  .sw-white { background: #f2f4f6; }
+  .sw-black { background: #1b1f22; }
+
+  /* 载入失败提示 */
+  #error {
+    position: fixed; inset: 0; display: none; align-items: center; justify-content: center;
+    color: #ff7b72; font-size: 14px; text-align: center; padding: 20px; z-index: 20;
+  }
+</style>
+</head>
+<body>
+  <div id="app"></div>
+
+  <div id="hud">
+    <h1>警车 3D 模型</h1>
+    <p>黑白巡逻车 · 红蓝警灯 · 特斯拉游玩沙盒</p>
+  </div>
+
+  <div id="legend">
+    <div class="row"><span class="sw sw-white"></span>车身 / 车顶</div>
+    <div class="row"><span class="sw sw-black"></span>引擎盖 / 尾箱 / 轮胎</div>
+    <div class="row"><span class="sw sw-red"></span>警灯（红）</div>
+    <div class="row"><span class="sw sw-blue"></span>警灯（蓝）</div>
+  </div>
+
+  <div id="hint">拖拽旋转 · 滚轮缩放 · 右键平移 · 自动缓慢旋转</div>
+  <div id="error">无法加载三维引擎，请检查网络或更换浏览器后刷新。</div>
+
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <script>
+  (function () {
+    'use strict';
+    if (typeof THREE === 'undefined') {
+      document.getElementById('error').style.display = 'flex';
+      return;
+    }
+
+    var app = document.getElementById('app');
+
+    // ---------- 场景 / 相机 / 渲染器 ----------
+    var scene = new THREE.Scene();
+    scene.background = new THREE.Color('#16181f');
+    // 轻微雾，营造景深感
+    scene.fog = new THREE.Fog('#16181f', 14, 40);
+
+    var camera = new THREE.PerspectiveCamera(42, app.clientWidth / app.clientHeight, 0.1, 100);
+    camera.position.set(5.6, 3.2, 6.8);
+
+    var renderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: true });
+    } catch (e) {
+      document.getElementById('error').style.display = 'flex';
+      return;
+    }
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(app.clientWidth, app.clientHeight);
+    app.appendChild(renderer.domElement);
+
+    // ---------- 灯光 ----------
+    var hemi = new THREE.HemisphereLight('#aebcd0', '#20242c', 0.75);
+    scene.add(hemi);
+
+    var key = new THREE.DirectionalLight('#ffffff', 0.9);
+    key.position.set(6, 10, 7);
+    scene.add(key);
+
+    var rim = new THREE.DirectionalLight('#9fc0ff', 0.5);
+    rim.position.set(-6, 4, -6);
+    scene.add(rim);
+
+    var fill = new THREE.DirectionalLight('#ffe9c4', 0.35);
+    fill.position.set(-4, 2, 6);
+    scene.add(fill);
+
+    // ---------- 地面 ----------
+    var ground = new THREE.Mesh(
+      new THREE.PlaneGeometry(60, 60),
+      new THREE.MeshStandardMaterial({ color: '#20242c', roughness: 0.95, metalness: 0 })
+    );
+    ground.rotation.x = -Math.PI / 2;
+    ground.position.y = 0;
+    ground.receiveShadow = true;
+    scene.add(ground);
+
+    var grid = new THREE.GridHelper(60, 30, '#2c313c', '#242933');
+    grid.position.y = 0.005;
+    scene.add(grid);
+
+    // ---------- 材质 ----------
+    function mat(color, opt) {
+      opt = opt || {};
+      return new THREE.MeshStandardMaterial({
+        color: color,
+        roughness: opt.roughness !== undefined ? opt.roughness : 0.5,
+        metalness: opt.metalness !== undefined ? opt.metalness : 0.1,
+        emissive: opt.emissive || '#000000',
+        emissiveIntensity: opt.emissiveIntensity !== undefined ? opt.emissiveIntensity : 1.0,
+        transparent: !!opt.transparent,
+        opacity: opt.opacity !== undefined ? opt.opacity : 1.0
+      });
+    }
+
+    // ---------- 警车模型（与游戏内建模数据一致）----------
+    var car = new THREE.Group();
+
+    // 车身部件：box（位置[x,y,z] / 尺寸[宽,高,长] / 颜色 / 类型）
+    var boxParts = [
+      { p: [0, 0.62, 0],      s: [2.02, 0.53, 4.55], c: '#f2f4f6', t: 'paint' }, // 车身主体
+      { p: [0, 0.91, -1.48],  s: [1.96, 0.27, 1.51], c: '#1b1f22', t: 'paint' }, // 引擎盖
+      { p: [0, 0.9, 1.63],    s: [1.96, 0.28, 1.22], c: '#1b1f22', t: 'paint' }, // 尾箱盖
+      { p: [0, 0.34, 0],      s: [1.68, 0.15, 3.25], c: '#283d46', t: 'paint' }, // 底盘
+      { p: [0, 1.5, 0.08],    s: [1.8, 1.3, 2.48],   c: '#f2f4f6', t: 'paint' }, // 车厢
+      { p: [0, 2.17, 0.08],   s: [1.84, 0.13, 2.43], c: '#f2f4f6', t: 'paint' }, // 车顶
+      { p: [0, 1.69, -1.18],  s: [1.65, 0.62, 0.06], c: '#3b6270', t: 'glass', r: [-0.15, 0, 0] }, // 前挡风
+      { p: [0, 1.67, 1.34],   s: [1.65, 0.64, 0.06], c: '#31525f', t: 'glass', r: [0.12, 0, 0] },  // 后挡风
+      { p: [-0.32, 2.28, 0.02], s: [0.52, 0.1, 0.92], c: '#cc2233', t: 'light' }, // 车顶警灯（红）
+      { p: [0.32, 2.28, 0.02],  s: [0.52, 0.1, 0.92], c: '#2244cc', t: 'light' }  // 车顶警灯（蓝）
+    ];
+
+    // 左右对称部件
+    var sideParts = [];
+    [-1, 1].forEach(function (s) {
+      sideParts.push(
+        { p: [s * 0.917, 1.65, -0.53],  s: [0.035, 0.65, 1.07], c: '#426f7c', t: 'glass' }, // 侧窗（前）
+        { p: [s * 0.917, 1.65, 0.7],    s: [0.035, 0.65, 1.02], c: '#3c6572', t: 'glass' }, // 侧窗（后）
+        { p: [s * 0.94, 1.08, -0.48],   s: [0.035, 0.035, 0.24], c: '#c8d2d1', t: 'paint' }, // 门把手饰条
+        { p: [s * 1.085, 1.24, -0.84],  s: [0.24, 0.17, 0.28],   c: '#f2f4f6', t: 'paint' }, // 后视镜
+        { p: [s * 1.005, 0.72, -0.06],  s: [0.035, 0.16, 2.72],  c: '#1b1f22', t: 'paint' }, // 侧裙
+        { p: [s * 0.67, 0.87, -2.305],  s: [0.53, 0.2, 0.065],   c: '#cc2233', t: 'light' }, // 前格栅警灯（红）
+        { p: [s * 0.75, 0.84, 2.305],   s: [0.38, 0.2, 0.065],   c: '#e8ecf0', t: 'light' }  // 尾灯（白）
+      );
+    });
+
+    // 材质映射
+    var mats = {
+      paint: function (c) { return mat(c, { roughness: 0.45, metalness: 0.15 }); },
+      glass: function (c) { return mat(c, { roughness: 0.08, metalness: 0.4, transparent: true, opacity: 0.72 }); },
+      light: function (c) { return mat(c, { roughness: 0.35, metalness: 0.1, emissive: c, emissiveIntensity: 1.25 }); }
+    };
+
+    function addBox(d) {
+      var m = new THREE.Mesh(new THREE.BoxGeometry(d.s[0], d.s[1], d.s[2]), mats[d.t](d.c));
+      m.position.set(d.p[0], d.p[1], d.p[2]);
+      if (d.r) m.rotation.set(d.r[0], d.r[1], d.r[2]);
+      car.add(m);
+    }
+
+    boxParts.forEach(addBox);
+    sideParts.forEach(addBox);
+
+    // 轮胎 / 轮毂（圆柱，绕 z 转 90° 使轴朝左右）
+    var tireGeo = new THREE.CylinderGeometry(0.38, 0.38, 0.25, 12);
+    var hubGeo = new THREE.CylinderGeometry(0.21, 0.21, 0.27, 10);
+    var tireMat = mat('#1b1f22', { roughness: 0.92, metalness: 0.05 });
+    var hubMat = mat('#c8ced2', { roughness: 0.35, metalness: 0.6 });
+
+    [-1, 1].forEach(function (s) {
+      [-1.42, 1.42].forEach(function (z) {
+        var tire = new THREE.Mesh(tireGeo, tireMat);
+        tire.position.set(s * 1.005, 0.36, z);
+        tire.rotation.z = Math.PI / 2;
+        car.add(tire);
+
+        var hub = new THREE.Mesh(hubGeo, hubMat);
+        hub.position.set(s * 1.075, 0.36, z);
+        hub.rotation.z = Math.PI / 2;
+        car.add(hub);
+      });
+    });
+
+    // 整车置于地面（轮胎底部对齐 y=0）
+    car.position.y = 0.02;
+    scene.add(car);
+
+    // ---------- OrbitControls ----------
+    var controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.target.set(0, 1.05, 0);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.08;
+    controls.autoRotate = true;
+    controls.autoRotateSpeed = 0.9;
+    controls.minDistance = 3.2;
+    controls.maxDistance = 16;
+    controls.maxPolarAngle = Math.PI * 0.72; // 不钻到地面以下
+    controls.update();
+
+    // ---------- 动画循环 ----------
+    function animate() {
+      requestAnimationFrame(animate);
+      controls.update();
+      renderer.render(scene, camera);
+    }
+    animate();
+
+    // ---------- 自适应尺寸 ----------
+    window.addEventListener('resize', function () {
+      camera.aspect = app.clientWidth / app.clientHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(app.clientWidth, app.clientHeight);
+    });
+  })();
+  </script>
+</body>
+</html>
