@@ -221,3 +221,12 @@
 - LittleSkin：创建 OAuth2 应用，回调 URL 设为 `https://open.littleskin.cn/oauth/callback`，并**发邮件工单申请「设备代码流白名单」**（官方一周内审核，首次进测试模式仅允许创建者本人授权）
 
 验证：`node --check` 语法全过；纯函数单测（workerPath / buildDeviceBody / buildPollBody / interpretPoll / normalizeUser）全绿；`index.html` 无重复 id。
+
+### 5i 补记：中继后端落地为 Railway（替代 Cloudflare Worker）
+
+原方案用 Cloudflare Worker 做 OAuth 中继，最终落地改为 **Railway 后端**（国内访问更稳、与用户已有 Railway 账号一致）：
+
+- 后端代码放独立**私有仓库** `yanyue76/roaster`（闭源），零第三方依赖的 Node 服务 `server.js`，路由与前端 `workerPath()` 一一对应（`/gh/device/code`、`/gh/access_token`、`/ls/device_code`、`/ls/token`，另加 `/health` 健康检查）。
+- `ui/auth.js` 的 `CONFIG.workerUrl` 已填 Railway 公网地址 `https://roaster-production-bf6f6496.up.railway.app`，前端无需改路径。
+- 后端已实测：`/health` 返回 `{"ok":true,...}`；转发 GitHub 返回上游真实 `{"error":"Not Found"}`、LittleSkin 返回 `invalid_client`；CORS 预检 204。
+- 仍待填：`CONFIG.github.clientId` 与 `CONFIG.littleskin.clientId`（OAuth 应用申请后填入即可生效）。

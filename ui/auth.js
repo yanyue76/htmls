@@ -1,7 +1,7 @@
 /* 账号登录：GitHub + LittleSkin，均走 OAuth 设备代码流（Device Flow）。
-   - 令牌端点不支持浏览器跨域，统一经 Cloudflare Worker（CONFIG.workerUrl）中继；
+   - 令牌端点不支持浏览器跨域，统一经 Railway 后端（CONFIG.workerUrl）中继；
    - 用户信息接口（api.github.com/user、littleskin.cn/api/user）支持跨域，前端直连；
-   - 设备流不需要 client_secret，本模块与 Worker 均不接触任何密钥；
+   - 设备流不需要 client_secret，本模块与后端均不接触任何密钥；
    - 登录态只保存「身份展示信息」（平台/uid/昵称/头像），不保存 access_token。 */
 (function () {
   'use strict';
@@ -16,7 +16,7 @@
       clientId: '',        // LittleSkin OAuth2 应用的「客户端 ID」
       scope: 'User.Read'   // 读取用户基本信息
     },
-    workerUrl: ''          // Cloudflare Worker 地址，形如 https://xxx.workers.dev（末尾不要斜杠）
+    workerUrl: 'https://roaster-production-bf6f6496.up.railway.app'   // Railway 后端中继地址（末尾不要斜杠）
   };
 
   var LS_KEY = 'roadster-auth';
@@ -24,7 +24,7 @@
 
   /* ======================= 纯函数（无 DOM / fetch，可单测） ======================= */
 
-  // 各平台在 Worker 上的中继路径
+  // 各平台在后端上的中继路径
   function workerPath(provider, kind) {
     if (provider === 'github') {
       return kind === 'device' ? '/gh/device/code' : '/gh/access_token';
