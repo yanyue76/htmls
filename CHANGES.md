@@ -190,3 +190,12 @@
 验证（沙盒无 GPU，`node` mock 桥接 35 项全绿）：纯映射（等级→数量/速度/角度）＋完整 300 帧循环（2 地面+1 飞行生成、狂暴直冲逼近玩家<15 m、撞击提示、飞行升空 y=4、level2 玩家飞高才升空、冷却/reset 清空、dropCar 计数）；所有位置/速度数值有限无 NaN。
 
 未做（按需求清单留待后续）：地面/空中警车**撞破薄弱墙与围栏**、可破坏建筑标记、玩家被空中撞击后的真实跌落与「pull up」强制拉杆（当前为提示）。
+
+## 5h. 3D 引擎离线化（去除 CDN 依赖）
+
+把 `police-viewer.html` 的 Three.js 从 jsDelivr CDN 改为本地文件，使整个项目不再依赖外网加载三维引擎。
+
+- 新增 `lib/three.min.js`（three@0.128.0，约 589 KB）与 `lib/OrbitControls.js`（约 26 KB），下载自 jsDelivr 的固定版本。
+- `police-viewer.html` 的 `<script src>` 由 `https://cdn.jsdelivr.net/npm/three@0.128.0/...` 改为 `./lib/three.min.js` / `./lib/OrbitControls.js`；载入失败提示同步去掉「检查网络」措辞。
+
+说明：主游戏 `main.js` 已内置 Three.js r162（`revision:"162"`，WebGLRenderer 等核心类均在文件内，无 `import/require("three")` 外部模块），本就离线；本次仅统一了独立查看页。`main.js` 中仍有一处 `toy-sdk.js`（B 站平台统计 SDK）动态加载，属平台集成而非三维引擎，未在本次范围。
