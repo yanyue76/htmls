@@ -124,12 +124,14 @@
 
     var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
     var timeout = setTimeout(function () { if (controller) controller.abort(); }, 12000);
+    var identity = (window.__AUTH__ && window.__AUTH__.getIdentity()) || null;
     var payload = {
       _subject: CONFIG.subject,
       _template: 'table',
       _captcha: false,
       _url: location.href,
       nickname: nickname || '匿名玩家',
+      account: identity ? ((identity.provider === 'github' ? 'GitHub' : 'LittleSkin') + ' · ' + identity.nickname) : '未登录',
       message: text
     };
 

@@ -199,3 +199,25 @@
 - `police-viewer.html` 的 `<script src>` 由 `https://cdn.jsdelivr.net/npm/three@0.128.0/...` 改为 `./lib/three.min.js` / `./lib/OrbitControls.js`；载入失败提示同步去掉「检查网络」措辞。
 
 说明：主游戏 `main.js` 已内置 Three.js r162（`revision:"162"`，WebGLRenderer 等核心类均在文件内，无 `import/require("three")` 外部模块），本就离线；本次仅统一了独立查看页。`main.js` 中仍有一处 `toy-sdk.js`（B 站平台统计 SDK）动态加载，属平台集成而非三维引擎，未在本次范围。
+
+## 5i. GitHub + LittleSkin 账号登录（OAuth 设备代码流）
+
+新增登录功能，支持 **GitHub** 与 **LittleSkin** 两种方式，均走 OAuth **设备代码流**（Device Flow）：点登录 → 弹窗显示验证码 → 打开授权页输入验证码并授权 → 前端轮询自动登录。登录后设置面板显示头像/昵称，提交建议时自动附带登录身份。
+
+**为何用设备流 + 中继**：本项目是纯静态 GitHub Pages，无后端。设备流不需要 `client_secret`（两平台均如此），天然适合公开客户端；但两个平台的令牌端点都**不返回 CORS 头**（GitHub 的 `github.com/login/*` 与 LittleSkin 的 `open.littleskin.cn/*` 均实测无 `Access-Control-Allow-Origin`），浏览器无法直连，因此新增一个极简 **Cloudflare Worker** 做纯转发中继。
+
+| 文件 | 说明 |
+|---|---|
+| `cf-worker.js`（新） | Cloudflare Worker 中继，路由 `/gh/device/code`、`/gh/access_token`、`/ls/device_code`、`/ls/token`；仅转发请求体、不存任何密钥 |
+| `ui/auth.js`（新） | 登录模块：设备流 + 验证码弹窗 + 轮询 + 用户信息（直连 `api.github.com/user` / `littleskin.cn/api/user`，均支持 CORS）+ 登录态 localStorage（**只存身份展示信息，不存 access_token**）+ `window.__AUTH__` 身份接口 |
+| `index.html` | 设置面板新增「账号」区块（登录按钮 / 登录态 / 退出），新增登录弹窗，加载 `ui/auth.js` |
+| `ui/feedback.js` | 提交建议时自动附带登录身份（`account` 字段，如 `GitHub · xxx`） |
+
+**部署前必填（见 `ui/auth.js` 顶部 CONFIG）**：
+- `github.clientId`、`littleskin.clientId`、`workerUrl`（Cloudflare Worker 地址）
+
+**平台侧准备**：
+- GitHub：注册 OAuth App 并**勾选 Enable Device Flow**，取 Client ID（不需要 Client Secret）
+- LittleSkin：创建 OAuth2 应用，回调 URL 设为 `https://open.littleskin.cn/oauth/callback`，并**发邮件工单申请「设备代码流白名单」**（官方一周内审核，首次进测试模式仅允许创建者本人授权）
+
+验证：`node --check` 语法全过；纯函数单测（workerPath / buildDeviceBody / buildPollBody / interpretPoll / normalizeUser）全绿；`index.html` 无重复 id。

@@ -305,6 +305,30 @@ html[data-device-profile=low] #city-map-canvas,html[data-render-tier=low] #city-
 #feedback-dialog #feedback-submit:hover{background:#348071}
 #feedback-dialog #feedback-submit:disabled{opacity:.55}
 </style>
+<style id="auth-style">
+#auth-status .auth-tip{font-size:12px;line-height:1.8;color:#d0dfe4;margin:0 0 12px}
+.auth-row{display:flex;align-items:center;gap:12px}
+.auth-avatar{width:44px;height:44px;border-radius:50%;object-fit:cover;background:#30536a;flex-shrink:0}
+.auth-avatar-fallback{display:grid;place-items:center;font-size:20px;font-weight:700;color:#b8ffd1}
+.auth-meta{display:flex;flex-direction:column;gap:2px;min-width:0}
+.auth-name{font-size:15px;font-weight:700;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.auth-provider{font-size:11px;color:#9eb8bf}
+.auth-buttons{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.auth-buttons button{min-height:44px;padding:8px 16px;border-radius:10px;font:inherit;font-size:13px}
+.auth-buttons button:hover{background:#30536a}
+#auth-logout{min-height:40px;padding:8px 16px;border-radius:10px;font-size:13px;background:rgba(255,255,255,.03)}
+#auth-dialog{box-sizing:border-box;width:min(440px,94%);max-height:88%;overflow:auto;background:#17313f;color:#ecf6f4;border:1px solid #6d939a;border-radius:16px;padding:22px;z-index:130;font:15px/1.5 sans-serif;text-align:center}
+#auth-dialog::backdrop{background:rgba(6,25,35,.72)}
+#auth-dialog .settings-heading{text-align:left}
+#auth-code{display:block;margin:18px auto 6px;font-size:40px;font-weight:800;letter-spacing:6px;color:#b8ffd1;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;user-select:all;-webkit-user-select:all}
+#auth-state{min-height:22px;margin:10px 0 4px;font-size:13px;color:#b8ffd1}
+#auth-state[data-error=true]{color:#ffb3a7}
+#auth-actions{display:flex;justify-content:center;gap:10px;margin-top:14px;flex-wrap:wrap}
+#auth-actions button{min-height:44px;padding:8px 16px;border-radius:8px;font:inherit;font-size:14px}
+#auth-open{background:#2a6b5b;border-color:#62b79e;color:#f3fffc}
+#auth-open:hover{background:#348071}
+#auth-copy,#auth-close{background:rgba(255,255,255,.03)}
+</style>
 </head>
 <body>
   <div id="boot-overlay">
@@ -529,6 +553,15 @@ html[data-device-profile=low] #city-map-canvas,html[data-render-tier=low] #city-
       </dl>
     </section>
     <section class="settings-section performance-section" aria-labelledby="performance-title"><h2 id="performance-title">运行状态</h2><div><span>帧率</span><output id="fps">— FPS</output></div><div><span>绘制调用</span><output id="calls">— CALLS</output></div></section>
+    <section class="settings-section" aria-labelledby="account-title">
+      <h2 id="account-title">账号</h2>
+      <div id="auth-status"></div>
+      <div class="auth-buttons">
+        <button id="auth-github" type="button">GitHub 登录</button>
+        <button id="auth-littleskin" type="button">LittleSkin 登录</button>
+        <button id="auth-logout" type="button" style="display:none">退出登录</button>
+      </div>
+    </section>
     <section class="settings-section" aria-labelledby="feedback-title"><h2 id="feedback-title">提建议</h2><p>想加什么功能、哪里手感不对，都可以直接告诉开发者，无需登录。</p><button id="feedback-open" type="button">写下建议</button></section>
     <section class="settings-section reset-section"><div><h2>重置</h2><p>清除当前破坏状态，回到初始位置。</p></div><button id="reset">重置</button></section>
   </dialog>
@@ -543,6 +576,15 @@ html[data-device-profile=low] #city-map-canvas,html[data-render-tier=low] #city-
       <p id="feedback-status" role="status" aria-live="polite"></p>
       <div class="feedback-actions"><button id="feedback-cancel" type="button">取消</button><button id="feedback-submit" type="submit">发送建议</button></div>
     </form>
+  </dialog>
+  <dialog id="auth-dialog" aria-labelledby="auth-dialog-title">
+    <div class="settings-heading"><h1 id="auth-dialog-title">登录</h1><button id="auth-close" type="button" aria-label="关闭">×</button></div>
+    <span id="auth-code"></span>
+    <p id="auth-state" role="status" aria-live="polite"></p>
+    <div id="auth-actions">
+      <button id="auth-copy" type="button">复制验证码</button>
+      <button id="auth-open" type="button">打开授权页面</button>
+    </div>
   </dialog>
   <div id="error" hidden><strong>无法启动三维画面</strong><p>请启用浏览器硬件加速，或使用支持 WebGL 的浏览器打开。</p><p id="error-detail"></p><button id="error-retry">重新载入</button></div>
   </div>
@@ -577,6 +619,7 @@ html[data-device-profile=low] #city-map-canvas,html[data-render-tier=low] #city-
 <script src="./veh8.js"></script>
 <script src="./wheel8.js"></script>
 <script src="./ui/gta-pursuit.js"></script>
+<script src="./ui/auth.js"></script>
 <script>
 /* 启动加载屏：流式下载 main.js 并实时显示进度，下载完成后再执行游戏代码；任何环节失败都退回普通 <script> 加载，游戏照常启动 */
 (function(){
