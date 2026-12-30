@@ -9,7 +9,7 @@
   /* ======================= 配置（部署前必填） ======================= */
   var CONFIG = {
     github: {
-      clientId: '',        // GitHub OAuth App 的 Client ID
+      clientId: 'Ov23liThsFrPYcSYTYPB',   // GitHub OAuth App 的 Client ID
       scope: 'read:user'   // 读取公开资料（login / name / avatar_url）
     },
     littleskin: {

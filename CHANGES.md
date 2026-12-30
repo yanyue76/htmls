@@ -230,3 +230,7 @@
 - `ui/auth.js` 的 `CONFIG.workerUrl` 已填 Railway 公网地址 `https://roaster-production-bf6f6496.up.railway.app`，前端无需改路径。
 - 后端已实测：`/health` 返回 `{"ok":true,...}`；转发 GitHub 返回上游真实 `{"error":"Not Found"}`、LittleSkin 返回 `invalid_client`；CORS 预检 204。
 - 仍待填：`CONFIG.github.clientId` 与 `CONFIG.littleskin.clientId`（OAuth 应用申请后填入即可生效）。
+
+### 5i 补记 2：填入 GitHub Client ID
+
+`CONFIG.github.clientId` 已填 `Ov23liThsFrPYcSYTYPB`（用户申请的 GitHub OAuth App）。后端实测该 client_id 有效，但 GitHub 侧尚未勾选 **Enable Device Flow**（返回 `device_flow_disabled`），待用户在 OAuth App 设置里勾选后即可完整登录。LittleSkin client_id 仍待申请。
