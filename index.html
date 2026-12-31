@@ -324,13 +324,115 @@ html[data-device-profile=low] #city-map-canvas,html[data-render-tier=low] #city-
 #auth-state[data-error=true]{color:#ffb3a7}
 #auth-close{background:rgba(255,255,255,.03)}
 </style>
+<style id="home-style">
+/* ===== 主页 ===== */
+#boot-overlay.pre{display:none}
+#home{position:fixed;inset:0;z-index:999990;overflow:hidden;background:#04151d;color:#ecf6f4;font:15px/1.5 system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+#home.done{opacity:0;pointer-events:none;transition:opacity .55s ease}
+.home-bg{position:absolute;inset:0;background-size:cover;background-position:center;transition:opacity 1s ease;filter:saturate(1.05)}
+.home-bg.fade{opacity:0}
+.home-shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(4,21,29,.55) 0%,rgba(4,21,29,.25) 40%,rgba(4,21,29,.82) 100%)}
+.home-shade::after{content:"";position:absolute;inset:0;background:radial-gradient(120% 90% at 50% 20%,transparent 40%,rgba(4,21,29,.5) 100%)}
+.home-inner{position:relative;height:100%;max-width:720px;margin:0 auto;padding:clamp(20px,4vh,44px) 22px 30px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;box-sizing:border-box}
+.home-brand{text-align:center;margin-top:1vh}
+.home-brand h1{font-size:clamp(34px,6.5vw,54px);font-weight:800;letter-spacing:.08em;line-height:1;margin:0;color:#fff;text-shadow:0 4px 30px rgba(0,0,0,.5)}
+.home-brand h1 em{font-style:normal;color:#e82127}
+.home-brand p{margin:12px 0 0;font-size:clamp(12px,2.2vw,15px);color:#cfe6ea;text-shadow:0 2px 14px rgba(0,0,0,.6);letter-spacing:.04em}
+.home-modes{display:flex;align-items:center;gap:16px;margin:auto 0;width:100%;justify-content:center;flex-wrap:wrap}
+.home-mode{flex:0 1 260px;min-width:210px;background:rgba(10,34,45,.62);border:1px solid rgba(140,190,200,.28);border-radius:18px;padding:18px 20px;text-align:left;color:#ecf6f4;cursor:pointer;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:transform .18s ease,border-color .18s ease,background .18s ease;box-shadow:0 10px 30px rgba(0,0,0,.28)}
+.home-mode b{display:block;font-size:18px;font-weight:700;margin-bottom:6px}
+.home-mode small{display:block;font-size:12px;line-height:1.6;color:#a9c6cc}
+.home-mode:hover{transform:translateY(-3px)}
+.home-mode.active{border-color:#a8f0df;background:rgba(22,72,72,.55);box-shadow:0 0 0 1px #a8f0df inset,0 12px 36px rgba(0,0,0,.35)}
+.home-mode.active b{color:#a8f0df}
+.home-switch{width:74px;height:40px;border-radius:99px;background:rgba(140,190,200,.28);position:relative;cursor:pointer;flex-shrink:0;border:1px solid rgba(160,210,220,.35);transition:background .25s ease}
+.home-switch i{position:absolute;top:3px;left:3px;width:32px;height:32px;border-radius:50%;background:#eef7f6;box-shadow:0 2px 8px rgba(0,0,0,.4);transition:left .25s cubic-bezier(.4,1.6,.5,1)}
+.home-switch[aria-checked=true]{background:#e82127}
+.home-switch[aria-checked=true] i{left:37px}
+.home-switch:focus-visible{outline:2px solid #a8f0df;outline-offset:3px}
+.home-dots{display:flex;gap:10px;margin-bottom:18px}
+.home-dots button{width:10px;height:10px;border-radius:50%;background:rgba(220,240,244,.35);border:0;padding:0;cursor:pointer;transition:background .2s,transform .2s}
+.home-dots button.on{background:#e82127;transform:scale(1.3)}
+.home-actions{display:flex;gap:14px;width:100%;max-width:520px;align-items:stretch;flex-wrap:wrap;justify-content:center}
+.home-actions button{font:inherit;cursor:pointer;border-radius:16px;min-height:58px;padding:14px 26px;font-size:17px;font-weight:700;letter-spacing:.02em;border:1px solid transparent}
+#home-login{flex:0 1 200px;background:rgba(20,48,62,.6);color:#d7eaee;border-color:rgba(150,200,210,.35);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+#home-login:hover{background:rgba(38,74,90,.7)}
+#home-login.logged{display:flex;align-items:center;justify-content:center;gap:10px;font-weight:600;color:#eafff7}
+#home-login img{width:30px;height:30px;border-radius:50%;object-fit:cover;background:#30536a}
+#home-start{flex:1 1 280px;background:linear-gradient(180deg,#ff3b41,#d81b22);color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.3);box-shadow:0 12px 34px rgba(232,33,39,.38)}
+#home-start:hover{filter:brightness(1.06)}
+#home-start:active{transform:translateY(1px)}
+.home-footnote{margin:16px 0 0;font-size:11px;color:#8fb0b8;text-align:center}
+/* 登录弹层 */
+#home-auth{box-sizing:border-box;width:min(420px,94%);max-height:88%;overflow:auto;background:#102832;color:#ecf6f4;border:1px solid #6d939a;border-radius:18px;padding:22px;z-index:1000001;font:15px/1.5 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;text-align:center}
+#home-auth::backdrop{background:rgba(4,17,25,.78)}
+#home-auth .ha-head{display:flex;align-items:center;justify-content:space-between;text-align:left;margin-bottom:6px}
+#home-auth .ha-head h1{font-size:20px;margin:0;color:#fff}
+#home-auth .ha-head button{background:rgba(255,255,255,.05);border:0;color:#d7eaee;font-size:22px;line-height:1;width:34px;height:34px;border-radius:10px;cursor:pointer}
+#home-auth .ha-tip{font-size:13px;color:#a9c6cc;margin:4px 0 18px;text-align:left;line-height:1.7}
+#home-auth .ha-provider{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;margin:10px 0;padding:10px 16px;border-radius:14px;border:1px solid rgba(150,200,210,.35);background:rgba(255,255,255,.04);color:#fff;font-size:16px;font-weight:600;cursor:pointer;text-align:left}
+#home-auth .ha-provider:hover{background:rgba(255,255,255,.09)}
+#home-auth .ha-provider svg{flex-shrink:0}
+#home-auth .ha-account{display:none;align-items:center;gap:12px;margin:16px 0 8px;padding:12px;border-radius:14px;background:rgba(168,240,223,.08);text-align:left}
+#home-auth .ha-account.show{display:flex}
+#home-auth .ha-account img{width:46px;height:46px;border-radius:50%;object-fit:cover;background:#30536a}
+#home-auth .ha-account .n{color:#fff;font-weight:700;font-size:15px}
+#home-auth .ha-account .p{color:#9eb8bf;font-size:12px}
+#home-auth .ha-logout{margin-top:6px;min-height:44px;padding:8px 18px;border-radius:12px;background:rgba(255,255,255,.03);color:#d7eaee;border:1px solid rgba(150,200,210,.3);font-size:13px;cursor:pointer}
+@media (max-width:520px){
+  .home-modes{flex-direction:column;gap:12px}
+  .home-mode{flex:1 1 auto;width:100%;min-width:0}
+  .home-switch{order:0;margin:2px auto}
+  .home-actions{flex-direction:column}
+  #home-login,#home-start{flex:1 1 auto;width:100%}
+}
+</style>
 </head>
 <body>
-  <div id="boot-overlay">
+  <div id="boot-overlay" class="pre">
     <img src="./ui/vehicles/roadster2.png" alt="">
     <div class="boot-track" role="progressbar" aria-label="加载进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="boot-bar"></div></div>
     <div id="boot-text">0%</div>
   </div>
+  <div id="home">
+    <div class="home-bg" id="home-bg" role="img" aria-label="游戏封面"></div>
+    <div class="home-shade"></div>
+    <div class="home-inner">
+      <header class="home-brand">
+        <h1>特斯拉<em>沙盒</em></h1>
+        <p>自由驾驶 · 城市破坏 · GTA 警车追击</p>
+      </header>
+      <div class="home-modes" role="group" aria-label="选择游戏模式">
+        <button class="home-mode active" type="button" data-mode="sandbox" aria-pressed="true">
+          <b>普通沙盒</b><small>自由驾驶 · 漂移 · 喷气飞行 · 换车 · 救援</small>
+        </button>
+        <div class="home-switch" id="home-switch" role="switch" aria-checked="false" tabindex="0" aria-label="切换 GTA 追击模式"></div>
+        <button class="home-mode" type="button" data-mode="gta" aria-pressed="false">
+          <b>GTA 追击</b><small>破坏城市 · 通缉星级 · 黑白警车全城追捕</small>
+        </button>
+      </div>
+      <div class="home-dots" id="home-dots" role="group" aria-label="切换封面"></div>
+      <div class="home-actions">
+        <button id="home-login" type="button">登录 / 注册</button>
+        <button id="home-start" type="button">开始游戏</button>
+      </div>
+      <p class="home-footnote">开始游戏后会载入 3D 城市，建议在电脑或性能较好的手机上打开</p>
+    </div>
+  </div>
+  <dialog id="home-auth" aria-labelledby="home-auth-title">
+    <div class="ha-head"><h1 id="home-auth-title">登录 / 注册</h1><button id="home-auth-close" type="button" aria-label="关闭">×</button></div>
+    <p class="ha-tip">选择一个平台登录。登录后提交建议会自动附带你的身份，方便后续同步进度与反馈。</p>
+    <button class="ha-provider" id="home-auth-github" type="button">
+      <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.9-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.89 1.52 2.34 1.08 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.56-1.11-4.56-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.64 0 0 .84-.27 2.75 1.02a9.56 9.56 0 0 1 5 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.37.2 2.39.1 2.64.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.68-4.57 4.93.36.31.68.92.68 1.85v2.75c0 .27.18.58.69.48A10 10 0 0 0 12 2Z"/></svg>
+      <span>GitHub 登录</span>
+    </button>
+    <button class="ha-provider" id="home-auth-littleskin" type="button">
+      <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#4ea1ff"/><path fill="#fff" d="M7.5 10.2c-.9-.9-.9-2.4 0-3.3l.3-.3c.9-.9 2.4-.9 3.3 0l1.2 1.2c.3.3.7.3 1 0l.6-.6c.9-.9 2.4-.9 3.3 0 .9.9.9 2.4 0 3.3l-.6.6c-.3.3-.3.7 0 1l1.5 1.5c.9.9.9 2.4 0 3.3l-.3.3c-.9.9-2.4.9-3.3 0l-1.2-1.2c-.3-.3-.7-.3-1 0l-.6.6c-.9.9-2.4.9-3.3 0-.9-.9-.9-2.4 0-3.3l.6-.6c.3-.3.3-.7 0-1Z"/></svg>
+      <span>LittleSkin 登录</span>
+    </button>
+    <div class="ha-account" id="home-auth-account"><img id="home-auth-avatar" alt="" referrerpolicy="no-referrer"><div><div class="n" id="home-auth-name"></div><div class="p" id="home-auth-provider"></div></div></div>
+    <button class="ha-logout" id="home-auth-logout" type="button" style="display:none">退出登录</button>
+  </dialog>
   <dialog id="landscape-gate" aria-labelledby="landscape-title"><div><div class="landscape-icon" aria-hidden="true">↻</div><h1 id="landscape-title">请横屏游玩</h1><p>横置手机或点击进入；系统不支持横屏时，将自动旋转游戏画面。</p><button id="landscape-enter">进入横屏</button></div></dialog>
   <div id="game-viewport">
   <canvas id="game" aria-label="第三人称游戏画面" tabindex="0"></canvas>
@@ -611,13 +713,14 @@ html[data-device-profile=low] #city-map-canvas,html[data-render-tier=low] #city-
 <script src="./ui/gta-pursuit.js"></script>
 <script src="./ui/auth.js"></script>
 <script>
-/* 启动加载屏：流式下载 main.js 并实时显示进度，下载完成后再执行游戏代码；任何环节失败都退回普通 <script> 加载，游戏照常启动 */
+/* 启动加载屏：由主页「开始游戏」触发 window.__startGame__() 后，流式下载 main.js 并实时显示进度，
+   下载完成后再执行游戏代码；任何环节失败都退回普通 <script> 加载，游戏照常启动 */
 (function(){
   var overlay=document.getElementById("boot-overlay"),
       bar=document.getElementById("boot-bar"),
       track=overlay.querySelector(".boot-track"),
       text=document.getElementById("boot-text"),
-      booted=false,plainStarted=false;
+      booted=false,plainStarted=false,started=false;
   function hide(){
     if(booted)return;booted=true;
     overlay.classList.add("done");
@@ -631,40 +734,48 @@ html[data-device-profile=low] #city-map-canvas,html[data-render-tier=low] #city-
     s.src="./main.js";s.onload=hide;s.onerror=fatal;
     document.body.appendChild(s);
   }
-  if(window.__DEVICE_PROFILE__==="low"){
-    text.textContent="低配模式：正在载入脚本";
-    plain();return;
-  }
-  (async function(){
-    try{
-      var total=0;
+  function begin(){
+    if(window.__DEVICE_PROFILE__==="low"){
+      text.textContent="低配模式：正在载入脚本";
+      plain();return;
+    }
+    (async function(){
       try{
-        var h=await fetch("./main.js",{method:"HEAD",cache:"force-cache"});
-        total=parseInt(h.headers.get("Content-Length")||"0",10)||0;
-      }catch(e){}
-      var res=await fetch("./main.js",{cache:"force-cache"});
-      if(!res.ok)throw new Error("HTTP "+res.status);
-      if(!res.body)throw new Error("stream unsupported");
-      var reader=res.body.getReader(),chunks=[],got=0;
-      for(;;){
-        var r=await reader.read();
-        if(r.done)break;
-        chunks.push(r.value);got+=r.value.length;
-        if(total){
-          var p=Math.min(100,Math.floor(got/total*100));
-          bar.style.width=p+"%";text.textContent=p+"%";
-          track.setAttribute("aria-valuenow",String(p));
+        var total=0;
+        try{
+          var h=await fetch("./main.js",{method:"HEAD",cache:"force-cache"});
+          total=parseInt(h.headers.get("Content-Length")||"0",10)||0;
+        }catch(e){}
+        var res=await fetch("./main.js",{cache:"force-cache"});
+        if(!res.ok)throw new Error("HTTP "+res.status);
+        if(!res.body)throw new Error("stream unsupported");
+        var reader=res.body.getReader(),chunks=[],got=0;
+        for(;;){
+          var r=await reader.read();
+          if(r.done)break;
+          chunks.push(r.value);got+=r.value.length;
+          if(total){
+            var p=Math.min(100,Math.floor(got/total*100));
+            bar.style.width=p+"%";text.textContent=p+"%";
+            track.setAttribute("aria-valuenow",String(p));
+          }
         }
-      }
-      if(plainStarted)return;
-      var url=URL.createObjectURL(new Blob(chunks,{type:"text/javascript"}));
-      var s=document.createElement("script");
-      s.src=url;
-      s.onload=function(){URL.revokeObjectURL(url);hide();};
-      s.onerror=function(){URL.revokeObjectURL(url);plain();};
-      document.body.appendChild(s);
-    }catch(e){plain();}
-  })();
+        if(plainStarted)return;
+        var url=URL.createObjectURL(new Blob(chunks,{type:"text/javascript"}));
+        var s=document.createElement("script");
+        s.src=url;
+        s.onload=function(){URL.revokeObjectURL(url);hide();};
+        s.onerror=function(){URL.revokeObjectURL(url);plain();};
+        document.body.appendChild(s);
+      }catch(e){plain();}
+    })();
+  }
+  /* 主页「开始游戏」调用；在此之前不下载 main.js，只显示主页 */
+  window.__startGame__=function(){
+    if(started)return;started=true;
+    overlay.classList.remove("pre");
+    begin();
+  };
 })();
 </script>
 <script>
@@ -826,5 +937,118 @@ html[data-device-profile=low] #city-map-canvas,html[data-render-tier=low] #city-
 })();
 </script>
 <script src="./ui/feedback.js"></script>
+<script>
+/* 主页交互：模式切换、封面轮播、登录弹层、开始游戏 */
+(function(){
+  var home=document.getElementById('home');
+  if(!home)return;
+
+  /* ---- 封面轮播 ---- */
+  var bg=document.getElementById('home-bg');
+  var dotsWrap=document.getElementById('home-dots');
+  var covers=['cover_1.png','cover_2.png','cover_3.png'];
+  var idx=0,timer=null;
+  covers.forEach(function(c){var im=new Image();im.src='./cover/'+c;});
+  var dots=[];
+  covers.forEach(function(c,i){
+    var b=document.createElement('button');
+    b.type='button';b.setAttribute('aria-label','封面 '+(i+1));
+    b.addEventListener('click',function(){show(i);restart();});
+    dotsWrap.appendChild(b);dots.push(b);
+  });
+  function paint(i){
+    idx=i;
+    bg.style.backgroundImage='url("./cover/'+covers[i]+'")';
+    dots.forEach(function(d,j){d.classList.toggle('on',j===i);});
+  }
+  function show(i){
+    if(i===idx)return;
+    bg.classList.add('fade');
+    setTimeout(function(){paint(i);bg.classList.remove('fade');},500);
+  }
+  function next(){show((idx+1)%covers.length);restart();}
+  function restart(){if(timer)clearInterval(timer);timer=setInterval(next,5000);}
+  paint(0);
+  timer=setInterval(next,5000);
+
+  /* ---- 模式切换（写 localStorage，main.js 启动时读取） ---- */
+  var switchEl=document.getElementById('home-switch');
+  var modeBtns=Array.prototype.slice.call(document.querySelectorAll('.home-mode'));
+  var GTA_KEY='roadster-gta-mode';
+  function isGta(){try{return localStorage.getItem(GTA_KEY)==='1';}catch(e){return false;}}
+  function setMode(gta){
+    try{localStorage.setItem(GTA_KEY,gta?'1':'0');}catch(e){}
+    if(switchEl)switchEl.setAttribute('aria-checked',gta?'true':'false');
+    modeBtns.forEach(function(b){
+      var on=(b.getAttribute('data-mode')==='gta')===gta;
+      b.classList.toggle('active',on);
+      b.setAttribute('aria-pressed',on?'true':'false');
+    });
+    var g=document.getElementById('gta-mode');
+    if(g)g.checked=gta;
+  }
+  function toggle(){setMode(!isGta());}
+  if(switchEl){
+    switchEl.addEventListener('click',toggle);
+    switchEl.addEventListener('keydown',function(e){
+      if(e.key===' '||e.key==='Enter'){e.preventDefault();toggle();}
+    });
+  }
+  modeBtns.forEach(function(b){
+    b.addEventListener('click',function(){setMode(b.getAttribute('data-mode')==='gta');});
+  });
+  setMode(isGta());
+
+  /* ---- 登录弹层与账号状态 ---- */
+  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+  var loginBtn=document.getElementById('home-login');
+  var authDlg=document.getElementById('home-auth');
+  var accBox=document.getElementById('home-auth-account');
+  var accAvatar=document.getElementById('home-auth-avatar');
+  var accName=document.getElementById('home-auth-name');
+  var accProv=document.getElementById('home-auth-provider');
+  var logoutBtn=document.getElementById('home-auth-logout');
+  function renderLogin(){
+    var s=(window.__AUTH__&&window.__AUTH__.getSession)?window.__AUTH__.getSession():null;
+    if(s&&s.nickname){
+      loginBtn.classList.add('logged');
+      loginBtn.innerHTML=(s.avatar?'<img src="'+esc(s.avatar)+'" alt="" referrerpolicy="no-referrer" onerror="this.remove()">':'')+esc(s.nickname);
+      if(accBox)accBox.classList.add('show');
+      if(accAvatar){accAvatar.src=s.avatar||'';accAvatar.style.display=s.avatar?'':'none';}
+      if(accName)accName.textContent=s.nickname;
+      if(accProv)accProv.textContent=(s.provider==='github'?'GitHub':'LittleSkin')+' · 已登录';
+      if(logoutBtn)logoutBtn.style.display='';
+    }else{
+      loginBtn.classList.remove('logged');
+      loginBtn.textContent='登录 / 注册';
+      if(accBox)accBox.classList.remove('show');
+      if(logoutBtn)logoutBtn.style.display='none';
+    }
+  }
+  if(loginBtn)loginBtn.addEventListener('click',function(){
+    renderLogin();
+    if(authDlg&&authDlg.showModal)authDlg.showModal();
+  });
+  var haClose=document.getElementById('home-auth-close');
+  if(haClose)haClose.addEventListener('click',function(){if(authDlg&&authDlg.open)authDlg.close();});
+  var gh=document.getElementById('home-auth-github');
+  var ls=document.getElementById('home-auth-littleskin');
+  if(gh)gh.addEventListener('click',function(){if(window.__AUTH__&&window.__AUTH__.login)window.__AUTH__.login('github');});
+  if(ls)ls.addEventListener('click',function(){if(window.__AUTH__&&window.__AUTH__.login)window.__AUTH__.login('littleskin');});
+  if(logoutBtn)logoutBtn.addEventListener('click',function(){if(window.__AUTH__&&window.__AUTH__.logout)window.__AUTH__.logout();renderLogin();});
+  window.addEventListener('roadster-auth-change',renderLogin);
+  renderLogin();
+
+  /* ---- 开始游戏 ---- */
+  var startBtn=document.getElementById('home-start');
+  if(startBtn)startBtn.addEventListener('click',function(){
+    if(window.__startGame__){
+      home.classList.add('done');
+      setTimeout(function(){if(home.parentNode)home.parentNode.removeChild(home);},600);
+      window.__startGame__();
+    }
+  });
+})();
+</script>
 </body>
 </html>

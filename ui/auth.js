@@ -146,10 +146,12 @@
 
   function saveSession(session) {
     try { localStorage.setItem(LS_KEY, JSON.stringify(session)); } catch (e) {}
+    try { window.dispatchEvent(new CustomEvent('roadster-auth-change', { detail: session })); } catch (e) {}
   }
 
   function clearSession() {
     try { localStorage.removeItem(LS_KEY); } catch (e) {}
+    try { window.dispatchEvent(new CustomEvent('roadster-auth-change', { detail: null })); } catch (e) {}
   }
 
   function clearPending() {
@@ -308,6 +310,7 @@
 
   window.__AUTH__ = {
     isLoggedIn: function () { return !!getSession(); },
+    login: startLogin,
     getIdentity: function () {
       var s = getSession();
       return s ? { provider: s.provider, uid: s.uid, nickname: s.nickname } : null;
