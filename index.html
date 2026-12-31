@@ -320,14 +320,9 @@ html[data-device-profile=low] #city-map-canvas,html[data-render-tier=low] #city-
 #auth-dialog{box-sizing:border-box;width:min(440px,94%);max-height:88%;overflow:auto;background:#17313f;color:#ecf6f4;border:1px solid #6d939a;border-radius:16px;padding:22px;z-index:130;font:15px/1.5 sans-serif;text-align:center}
 #auth-dialog::backdrop{background:rgba(6,25,35,.72)}
 #auth-dialog .settings-heading{text-align:left}
-#auth-code{display:block;margin:18px auto 6px;font-size:40px;font-weight:800;letter-spacing:6px;color:#b8ffd1;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;user-select:all;-webkit-user-select:all}
-#auth-state{min-height:22px;margin:10px 0 4px;font-size:13px;color:#b8ffd1}
+#auth-state{min-height:22px;margin:16px 0 4px;font-size:13px;color:#b8ffd1}
 #auth-state[data-error=true]{color:#ffb3a7}
-#auth-actions{display:flex;justify-content:center;gap:10px;margin-top:14px;flex-wrap:wrap}
-#auth-actions button{min-height:44px;padding:8px 16px;border-radius:8px;font:inherit;font-size:14px}
-#auth-open{background:#2a6b5b;border-color:#62b79e;color:#f3fffc}
-#auth-open:hover{background:#348071}
-#auth-copy,#auth-close{background:rgba(255,255,255,.03)}
+#auth-close{background:rgba(255,255,255,.03)}
 </style>
 </head>
 <body>
@@ -579,12 +574,7 @@ html[data-device-profile=low] #city-map-canvas,html[data-render-tier=low] #city-
   </dialog>
   <dialog id="auth-dialog" aria-labelledby="auth-dialog-title">
     <div class="settings-heading"><h1 id="auth-dialog-title">登录</h1><button id="auth-close" type="button" aria-label="关闭">×</button></div>
-    <span id="auth-code"></span>
     <p id="auth-state" role="status" aria-live="polite"></p>
-    <div id="auth-actions">
-      <button id="auth-copy" type="button">复制验证码</button>
-      <button id="auth-open" type="button">打开授权页面</button>
-    </div>
   </dialog>
   <div id="error" hidden><strong>无法启动三维画面</strong><p>请启用浏览器硬件加速，或使用支持 WebGL 的浏览器打开。</p><p id="error-detail"></p><button id="error-retry">重新载入</button></div>
   </div>

@@ -246,3 +246,20 @@
 ### 5i 补记 5：重建应用后更新 LittleSkin Client ID（1848 → 1853）
 
 用户删除并重建了 LittleSkin OAuth2 应用（名称仍为「特斯拉」），新客户端 ID 为 **1853**（旧 1848 作废，旧 Secret 也随之作废）。已更新 `CONFIG.littleskin.clientId`。设备流白名单仍需邮件申请（实测仍返回 `not whitelisted`）。
+
+## 5j. 登录改为 OAuth 授权代码流（直接跳转授权页，去掉验证码）
+
+把原先的「设备代码流」（弹验证码）换成「**授权代码流**」：点登录直接跳转平台授权页，授权后跳回站点自动登录，全程无需手输验证码。
+
+原因：授权代码流需要 `client_secret` 兑换 token，而 secret 不能放公开前端；现已有了 Railway 后端（`roaster`），secret 可安全放在后端环境变量里，条件成熟。
+
+| 文件 | 改动 |
+|---|---|
+| `ui/auth.js`（重写） | 设备流 → 授权代码流：`buildAuthorizeUrl` 跳转、`handleCallback` 检测回调 `?code=`、`exchangeCode` 走后端 `/gh/exchange` `/ls/exchange` 换 token；`state` 防 CSRF（GitHub）；`sessionStorage` 存 pending 识别平台；登录态仍只存身份展示信息不存 token |
+| `index.html` | `auth-dialog` 移除验证码 / 复制 / 打开授权页元素，只留状态文字 + 关闭 |
+
+后端 `roaster`（私有仓库）同步新增 `/gh/exchange`（→ `github.com/login/oauth/access_token`）与 `/ls/exchange`（→ `littleskin.cn/oauth/token`）两条兑换路由，从环境变量 `GITHUB_CLIENT_SECRET` / `LITTLESKIN_CLIENT_SECRET` 注入 secret，不落代码、不进日志。
+
+验证：`node --check` 语法通过；纯函数单测 30 项全绿（配置 / state 生成 / 授权 URL / 兑换体 / 结果解析 / 用户归一化）；后端本地实测 `/gh/exchange` 转发到 GitHub 返回 `incorrect_client_credentials`（secret 注入生效、链路通）、`/ls/exchange` 返回 `authentication failed`；`index.html` 无重复 id。
+
+部署前需配置：Railway 环境变量 `GITHUB_CLIENT_SECRET`、`LITTLESKIN_CLIENT_SECRET`；LittleSkin OAuth 应用回调 URL 需由 `https://open.littleskin.cn/oauth/callback` 改为 `https://yanyue76.github.io/htmls/`。
