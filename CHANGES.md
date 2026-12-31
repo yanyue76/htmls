@@ -238,3 +238,7 @@
 ### 5i 补记 3：填入 LittleSkin Client ID
 
 `CONFIG.littleskin.clientId` 已填（用户申请的 LittleSkin OAuth2 应用）。后端实测当前返回 `invalid_client: Client was not found or not whitelisted`——client_id 格式合法，判断为**设备流白名单尚未生效**（LittleSkin 设备流需邮件申请白名单，官方约一周审核）。待白名单生效后即可完整登录，前端无需再改。
+
+### 5i 补记 4：更正 —— 误将 Client Secret 当作 Client ID
+
+上一补记误把 LittleSkin 的 **Client Secret** 填进了 `littleskin.clientId`（用户澄清 `aJ8bKmvzUdAxNPDlOb6yQhmqF4vab5bbUJbw0M0M` 实为 Secret）。已从前端移除该值并回滚为空，等待用户提供真正的「客户端 ID」。设备流不需要 client_secret，前端也不应存放任何 Secret。
