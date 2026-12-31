@@ -242,3 +242,7 @@
 ### 5i 补记 4：更正 —— 误将 Client Secret 当作 Client ID
 
 上一补记误把 LittleSkin 的 **Client Secret** 填进了 `littleskin.clientId`（用户澄清 `aJ8bKmvzUdAxNPDlOb6yQhmqF4vab5bbUJbw0M0M` 实为 Secret）。已从前端移除该值并回滚为空，等待用户提供真正的「客户端 ID」。设备流不需要 client_secret，前端也不应存放任何 Secret。
+
+### 5i 补记 5：重建应用后更新 LittleSkin Client ID（1848 → 1853）
+
+用户删除并重建了 LittleSkin OAuth2 应用（名称仍为「特斯拉」），新客户端 ID 为 **1853**（旧 1848 作废，旧 Secret 也随之作废）。已更新 `CONFIG.littleskin.clientId`。设备流白名单仍需邮件申请（实测仍返回 `not whitelisted`）。

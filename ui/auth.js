@@ -13,7 +13,7 @@
       scope: 'read:user'   // 读取公开资料（login / name / avatar_url）
     },
     littleskin: {
-      clientId: '1848',    // LittleSkin OAuth2 应用的「客户端 ID」
+      clientId: '1853',    // LittleSkin OAuth2 应用的「客户端 ID」
       scope: 'User.Read'   // 读取用户基本信息
     },
     workerUrl: 'https://roaster-production-bf6f6496.up.railway.app'   // Railway 后端中继地址（末尾不要斜杠）
