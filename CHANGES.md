@@ -234,3 +234,7 @@
 ### 5i 补记 2：填入 GitHub Client ID
 
 `CONFIG.github.clientId` 已填 `Ov23liThsFrPYcSYTYPB`（用户申请的 GitHub OAuth App）。后端实测该 client_id 有效，但 GitHub 侧尚未勾选 **Enable Device Flow**（返回 `device_flow_disabled`），待用户在 OAuth App 设置里勾选后即可完整登录。LittleSkin client_id 仍待申请。
+
+### 5i 补记 3：填入 LittleSkin Client ID
+
+`CONFIG.littleskin.clientId` 已填（用户申请的 LittleSkin OAuth2 应用）。后端实测当前返回 `invalid_client: Client was not found or not whitelisted`——client_id 格式合法，判断为**设备流白名单尚未生效**（LittleSkin 设备流需邮件申请白名单，官方约一周审核）。待白名单生效后即可完整登录，前端无需再改。
