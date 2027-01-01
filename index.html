@@ -327,6 +327,9 @@ html[data-device-profile=low] #city-map-canvas,html[data-render-tier=low] #city-
 <style id="home-style">
 /* ===== 主页 ===== */
 #boot-overlay.pre{display:none}
+/* 主页显示期间彻底隐藏游戏视口与横屏门控，避免 HUD 按钮透出 */
+body.home-active #game-viewport,
+body.home-active #landscape-gate{display:none!important}
 #home{position:fixed;inset:0;z-index:999990;overflow:hidden;background:#04151d;color:#ecf6f4;font:15px/1.5 system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
 #home.done{opacity:0;pointer-events:none;transition:opacity .55s ease}
 .home-bg{position:absolute;inset:0;background-size:cover;background-position:center;transition:opacity 1s ease;filter:saturate(1.05)}
@@ -388,7 +391,7 @@ html[data-device-profile=low] #city-map-canvas,html[data-render-tier=low] #city-
 }
 </style>
 </head>
-<body>
+<body class="home-active">
   <div id="boot-overlay" class="pre">
     <img src="./ui/vehicles/roadster2.png" alt="">
     <div class="boot-track" role="progressbar" aria-label="加载进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="boot-bar"></div></div>
@@ -1043,6 +1046,7 @@ html[data-device-profile=low] #city-map-canvas,html[data-render-tier=low] #city-
   var startBtn=document.getElementById('home-start');
   if(startBtn)startBtn.addEventListener('click',function(){
     if(window.__startGame__){
+      document.body.classList.remove('home-active');
       home.classList.add('done');
       setTimeout(function(){if(home.parentNode)home.parentNode.removeChild(home);},600);
       window.__startGame__();
