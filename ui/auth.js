@@ -121,6 +121,26 @@
     return postForm(CONFIG.workerUrl + exchangePath(provider), buildExchangeBody(provider, code)).then(parseJson);
   }
 
+  /* ---------- GitHub 设备流（主用路径） ----------
+     为什么不用授权确认页：GitHub 的 /login/oauth/authorize 页面里，
+     「Authorize」按钮在初始 HTML 中就是 disabled，靠页面 JS 解锁。
+     移动端浏览器一旦拦截了 GitHub 的脚本资源（广告拦截、隐私插件、
+     网络策略），按钮就会永远灰着，用户根本无法完成授权。
+     设备流走 github.com/login/device 表单页，可用性高得多，
+     且 ?user_code= 会预填验证码，用户无需手输。
+     device_code 全程留在后端，前端只拿到会话 id 与展示用验证码。 */
+
+  function deviceStart(provider) {
+    var c = CONFIG[provider];
+    return postForm(CONFIG.workerUrl + '/gh/device/start',
+      'client_id=' + encodeURIComponent(c.clientId) +
+      '&scope=' + encodeURIComponent(c.scope)).then(parseJson);
+  }
+
+  function devicePoll(id) {
+    return postForm(CONFIG.workerUrl + '/gh/device/poll', 'id=' + encodeURIComponent(id)).then(parseJson);
+  }
+
   function fetchUserInfo(provider, token) {
     var url = provider === 'github'
       ? 'https://api.github.com/user'
@@ -226,7 +246,173 @@
     if (els['auth-dialog'] && els['auth-dialog'].open) els['auth-dialog'].close();
   }
 
+  // 关闭所有可能打开的登录弹层（设置面板的 + 主页的）
+  function closeAllDialogs() {
+    closeDialog();
+    var home = document.getElementById('home-auth');
+    if (home && home.open) home.close();
+  }
+
   /* ======================= 登录流程 ======================= */
+
+  /* ---------- GitHub 设备流 ---------- */
+
+  var deviceState = null;   // {id, interval, expiresAt, timer, stopped}
+
+  function deviceEls() {
+    return {
+      panel: document.getElementById('auth-device'),
+      code: document.getElementById('ad-code'),
+      open: document.getElementById('ad-open'),
+      status: document.getElementById('ad-status'),
+      cancel: document.getElementById('ad-cancel')
+    };
+  }
+
+  function setDeviceStatus(text, isError) {
+    var e = deviceEls();
+    if (!e.status) return;
+    e.status.textContent = text || '';
+    e.status.setAttribute('data-error', isError ? 'true' : 'false');
+  }
+
+  function stopDeviceFlow(reason) {
+    if (deviceState && deviceState.timer) clearTimeout(deviceState.timer);
+    deviceState = null;
+    var e = deviceEls();
+    if (e.panel) e.panel.hidden = true;
+    if (reason) setDeviceStatus(reason, true);
+  }
+
+  function showDevicePanel(userCode, verifyUrl) {
+    var e = deviceEls();
+    if (!e.panel) return;
+    if (e.code) e.code.textContent = userCode || '';
+    if (e.open) {
+      e.open.href = verifyUrl;
+      e.open.target = '_blank';
+      e.open.rel = 'noopener noreferrer';
+    }
+    e.panel.hidden = false;
+  }
+
+  // 拿到 token 后统一收尾（换用户信息 -> 存登录态 -> 刷新界面）
+  function completeLogin(provider, token) {
+    return fetchUserInfo(provider, token).then(function (user) {
+      saveSession(user);
+      return user;
+    }).catch(function () {
+      // token 有效但用户信息接口失败：仍以最小身份登录
+      var fallback = {
+        provider: provider,
+        uid: '',
+        nickname: provider === 'github' ? 'GitHub 用户' : 'LittleSkin 用户',
+        avatar: ''
+      };
+      saveSession(fallback);
+      return fallback;
+    }).then(function (user) {
+      closeAllDialogs();
+      renderAccount();
+      return user;
+    });
+  }
+
+  function pollDevice(provider, session) {
+    var e = deviceEls();
+    devicePoll(session.id).then(function (r) {
+      if (!r) return schedulePoll(provider, session);
+      if (r.status === 'done') {
+        if (deviceState && deviceState.timer) clearTimeout(deviceState.timer);
+        deviceState = null;
+        setDeviceStatus('授权成功，正在获取账号信息…', false);
+        completeLogin(provider, r.access_token).then(function () {
+          var el = deviceEls();
+          if (el.panel) el.panel.hidden = true;
+        });
+        return;
+      }
+      if (r.status === 'pending') {
+        setDeviceStatus('等待你在 GitHub 上确认授权…（新标签页）', false);
+        return schedulePoll(provider, session);
+      }
+      if (r.status === 'slow_down') {
+        session.interval = Math.min(15, (session.interval || 5) + 5);
+        return schedulePoll(provider, session);
+      }
+      if (r.status === 'denied') {
+        stopDeviceFlow();
+        setDeviceStatus('你取消了授权。', true);
+        return;
+      }
+      if (r.status === 'expired') {
+        stopDeviceFlow();
+        setDeviceStatus('授权码已过期，请重新登录。', true);
+        return;
+      }
+      stopDeviceFlow();
+      setDeviceStatus('授权失败：' + (r.detail || '未知错误'), true);
+    }).catch(function () {
+      schedulePoll(provider, session);
+    });
+  }
+
+  function schedulePoll(provider, session) {
+    if (!deviceState || deviceState.id !== session.id) return;
+    if (Date.now() > session.expiresAt) {
+      stopDeviceFlow();
+      setDeviceStatus('授权等待超时，请重新登录。', true);
+      return;
+    }
+    deviceState.timer = setTimeout(function () { pollDevice(provider, session); },
+      Math.max(3, session.interval || 5) * 1000);
+  }
+
+  function startDeviceLogin(provider) {
+    var c = CONFIG[provider];
+    if (!c || !c.clientId || !CONFIG.workerUrl) {
+      openDialog('登录', (provider === 'github' ? 'GitHub' : 'LittleSkin') + ' 登录尚未配置，请先填入 Client ID 与后端地址。', true);
+      return;
+    }
+    stopDeviceFlow();
+    setDeviceStatus('正在申请授权码…', false);
+    var e = deviceEls();
+    if (e.panel) e.panel.hidden = false;
+
+    deviceStart(provider).then(function (data) {
+      if (!data || !data.id) {
+        stopDeviceFlow();
+        setDeviceStatus('获取授权码失败：' + ((data && data.error) || '未知错误'), true);
+        return;
+      }
+      var verifyUrl = (data.verification_uri || 'https://github.com/login/device') +
+        '?user_code=' + encodeURIComponent(data.user_code || '');
+      showDevicePanel(data.user_code, verifyUrl);
+      setDeviceStatus('已在新标签页打开 GitHub 授权页，完成后本页会自动登录。', false);
+
+      deviceState = {
+        id: data.id,
+        interval: data.interval || 5,
+        expiresAt: Date.now() + (data.expires_in || 900) * 1000,
+        timer: null
+      };
+
+      // 打开授权页；被拦截时浮层里仍有「打开 GitHub 授权页」按钮可点
+      try {
+        var w = window.open(verifyUrl, '_blank');
+        if (!w) setDeviceStatus('浏览器拦截了新标签页，请点击下方按钮打开授权页。', false);
+      } catch (err) {
+        setDeviceStatus('请点击下方按钮打开 GitHub 授权页。', false);
+      }
+
+      schedulePoll(provider, deviceState);
+    }).catch(function () {
+      stopDeviceFlow();
+      setDeviceStatus('网络错误，无法连接登录服务，请重试。', true);
+    });
+  }
+
+  /* ---------- 授权代码流（LittleSkin 走这条；GitHub 备用） ---------- */
 
   function startLogin(provider) {
     var c = CONFIG[provider];
@@ -311,7 +497,12 @@
 
   window.__AUTH__ = {
     isLoggedIn: function () { return !!getSession(); },
-    login: startLogin,
+    // GitHub 走设备流（避开授权页按钮灰掉的问题），LittleSkin 走授权代码流
+    login: function (provider) {
+      return provider === 'github' ? startDeviceLogin(provider) : startLogin(provider);
+    },
+    // 备用：强制走授权代码流
+    loginWithRedirect: startLogin,
     getIdentity: function () {
       var s = getSession();
       return s ? { provider: s.provider, uid: s.uid, nickname: s.nickname } : null;
@@ -329,14 +520,23 @@
     grab();
     if (!els['auth-status']) return;
 
-    if (els['auth-github']) els['auth-github'].addEventListener('click', function () { startLogin('github'); });
-    if (els['auth-littleskin']) els['auth-littleskin'].addEventListener('click', function () { startLogin('littleskin'); });
+    if (els['auth-github']) els['auth-github'].addEventListener('click', function () { window.__AUTH__.login('github'); });
+    if (els['auth-littleskin']) els['auth-littleskin'].addEventListener('click', function () { window.__AUTH__.login('littleskin'); });
     if (els['auth-logout']) els['auth-logout'].addEventListener('click', function () { window.__AUTH__.logout(); });
     if (els['auth-close']) els['auth-close'].addEventListener('click', closeDialog);
     if (els['auth-dialog']) {
       els['auth-dialog'].addEventListener('close', closeDialog);
       els['auth-dialog'].addEventListener('cancel', function (e) { e.preventDefault(); closeDialog(); });
     }
+
+    // 设备流浮层：取消按钮 / 备用授权页入口
+    var de = deviceEls();
+    if (de.cancel) de.cancel.addEventListener('click', function () { stopDeviceFlow(); });
+    var alt = document.getElementById('ad-redirect');
+    if (alt) alt.addEventListener('click', function () {
+      stopDeviceFlow();
+      if (window.__AUTH__ && window.__AUTH__.loginWithRedirect) window.__AUTH__.loginWithRedirect('github');
+    });
 
     renderAccount();
     handleCallback();
