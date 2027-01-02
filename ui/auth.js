@@ -75,6 +75,7 @@
     if (data.access_token) return { done: true, token: data.access_token };
     var err = data.error;
     if (err === 'bad_verification_code' || err === 'invalid_grant') return { error: '授权码无效或已过期' };
+    if (err === 'secret_not_configured') return { error: '后端尚未配置登录密钥，请到 Railway 设置环境变量' };
     if (err === 'incorrect_client_credentials' || err === 'invalid_client') return { error: '客户端凭据错误（后端 secret 未配置或错误）' };
     if (err === 'access_denied') return { error: '你取消了授权' };
     return { error: err || 'unknown' };
